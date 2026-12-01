@@ -1,0 +1,51 @@
+{
+  "edge": {
+    "provider": "Cloudflare Workers",
+    "monthly": "$0 on the free plan, $5 on the paid plan",
+    "assumes": "under 100,000 requests and 1,000 stored writes a day on the free plan; model calls are billed apart",
+    "source": "https://developers.cloudflare.com/workers/platform/pricing/",
+    "checked": "2026-12-01"
+  },
+  "paas": {
+    "provider": "Coolify on a netcup VPS 1000",
+    "monthly": "about €17 for the server; Coolify is free when you host it",
+    "assumes": "one server with 4 CPUs and 8 GB of memory with 19% VAT on a 12 month term; Coolify Cloud instead adds $5 a month for up to 2 servers; backups and model calls are billed apart",
+    "source": "https://coolify.io/pricing",
+    "checked": "2026-12-01"
+  },
+  "vps": {
+    "provider": "netcup VPS 1000",
+    "monthly": "about €17 with 19% VAT, on a 12 month term",
+    "assumes": "one server with 4 CPUs and 8 GB of memory; backups and model calls are billed apart",
+    "source": "https://www.netcup.com/en/server/vps",
+    "checked": "2026-12-01"
+  },
+  "serverless-container": {
+    "provider": "Google Cloud Run",
+    "monthly": "$0 inside the free tier",
+    "assumes": "request billing under 180,000 vCPU seconds, 360,000 GiB seconds and 2 million requests a month; after that $0.000024 per vCPU second, $0.0000025 per GiB second and $0.40 per million requests; Firestore, Pub/Sub and model calls are billed apart",
+    "source": "https://cloud.google.com/run/pricing",
+    "checked": "2026-12-01"
+  },
+  "functions-queue": {
+    "provider": "AWS Lambda and SQS",
+    "monthly": "$0 inside the free tier, database billed apart",
+    "assumes": "under 1 million Lambda requests, 400,000 GB seconds and 1 million SQS requests a month; Lambda after that is $0.20 per million requests and $0.0000166667 per GB second on x86 in us-east-1; the database and model calls are billed apart",
+    "source": "https://aws.amazon.com/lambda/pricing/",
+    "checked": "2026-12-01"
+  },
+  "azure": {
+    "provider": "Azure Container Apps and PostgreSQL",
+    "monthly": "about $23, plus database storage",
+    "assumes": "one always-on copy with 0.5 vCPU and 1 GiB that is mostly idle in East US, after the free grant, and one B1ms Postgres at $0.017 an hour; busy time costs more; Key Vault is $0.03 per 10,000 operations; model calls are billed apart",
+    "source": "https://azure.microsoft.com/en-us/pricing/details/container-apps/",
+    "checked": "2026-12-01"
+  },
+  "kubernetes": {
+    "provider": "DigitalOcean Kubernetes",
+    "monthly": "about $60, plus volume storage",
+    "assumes": "a free control plane, one Basic node with 4 CPUs and 8 GB of memory at $48 and one load balancer at $12; a second node adds $48 and a highly available control plane adds $40; model calls are billed apart",
+    "source": "https://www.digitalocean.com/pricing/droplets",
+    "checked": "2026-12-01"
+  }
+}

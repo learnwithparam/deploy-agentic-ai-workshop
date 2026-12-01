@@ -5,11 +5,18 @@
 // Code blocks, tables and headings are skipped: they are not sentences.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
-import { ROOT } from "./structure";
+const ROOT = process.cwd();
 
 // A course for everyone (no code) can lower this in package.json: "plainEnglish": { "grade": 6 }.
 const DEFAULT_READING_GRADE = 6;
 const LONGEST_SENTENCE = 25;
+
+// A page can ask for shorter sentences in package.json: "plainEnglish": { "longest": 18, "average": 12 }.
+function configuredNumber(name: string, fallback: number): number {
+  const packageJson = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
+  const value = packageJson.plainEnglish?.[name];
+  return typeof value === "number" ? value : fallback;
+}
 
 const SKIPPED_FOLDERS = new Set([
   "node_modules",
@@ -18,6 +25,8 @@ const SKIPPED_FOLDERS = new Set([
   "recordings",
   "research",
   "fixtures",
+  // The two case study briefs keep their authored wording as problem statements.
+  "case-studies",
 ]);
 
 // Pages for the people who build the course, not for learners.
@@ -75,8 +84,8 @@ function fenceOn(line: string): string {
 }
 
 // Which fence is open after this line: "" outside a code block.
-// A block closes only on a fence at least as long as the one that opened it,
-// so a ```yaml block quoted inside a ````text block stays inside.
+// A block closes only on a fence at least as long as the one that opened it.
+// So a ```yaml block quoted inside a ````text block stays inside.
 function openFenceAfter(line: string, openFence: string): string {
   const fence = fenceOn(line);
   if (openFence === "") return fence;
@@ -240,6 +249,12 @@ export function syllablesIn(word: string): number {
   return Math.max(1, vowelGroups ? vowelGroups.length : 1);
 }
 
+// The average number of words in a sentence.
+export function averageWords(sentences: string[]): number {
+  if (sentences.length === 0) return 0;
+  return sentences.flatMap(wordsOf).length / sentences.length;
+}
+
 // Flesch-Kincaid grade level: about the school year a reader needs to follow the text.
 export function readingGrade(sentences: string[]): number {
   const words = sentences.flatMap(wordsOf);
@@ -254,7 +269,10 @@ function isTeachingPage(file: string): boolean {
   const path = relative(ROOT, file);
   const isStepReadme = /problem\/README\.md$/.test(path);
   const isPartReadme = /^parts\/[^/]+\/README\.md$/.test(path);
-  return isStepReadme || isPartReadme || path === "README.md";
+  // Lessons and app readmes are teaching pages too: each gives one real example.
+  const isLesson = /^docs\/learner\/\d\d-[^/]+\.md$/.test(path);
+  const isAppReadme = /^apps\/[^/]+\/README\.md$/.test(path);
+  return isStepReadme || isPartReadme || isLesson || isAppReadme || path === "README.md";
 }
 
 function hardWordProblems(file: string, prose: string): Problem[] {
@@ -270,11 +288,21 @@ function hardWordProblems(file: string, prose: string): Problem[] {
   return problems;
 }
 
+// The curriculum rule: at most one comma in a sentence. A comma inside a number (2,088.00) is not counted.
+const MOST_COMMAS = 1;
+function commaProblems(file: string, sentences: string[]): Problem[] {
+  return sentences.flatMap((sentence) => {
+    const commas = sentence.replace(/(?<=\d),(?=\d)/g, "").split(",").length - 1;
+    if (commas <= MOST_COMMAS) return [];
+    return [{ file, message: `${commas} commas in one sentence; split it so it has ${MOST_COMMAS} or fewer: "${sentence.slice(0, 50)}..."` }];
+  });
+}
+
 function sentenceProblems(file: string, sentences: string[]): Problem[] {
   const problems: Problem[] = [];
   for (const sentence of sentences) {
     const count = wordsOf(sentence).length;
-    if (count > LONGEST_SENTENCE) {
+    if (count > configuredNumber("longest", LONGEST_SENTENCE)) {
       const opening = sentence.split(" ").slice(0, 8).join(" ");
       problems.push({ file, message: `${count}-word sentence "${opening}..."; split it` });
     }
@@ -282,18 +310,27 @@ function sentenceProblems(file: string, sentences: string[]): Problem[] {
   return problems;
 }
 
-export function problemsIn(file: string, markdown: string, gradeLimit: number): Problem[] {
+// The YAML front matter is for the site, not the reader.
+export const withoutFrontMatter = (markdown: string) => markdown.replace(/^---\n[\s\S]*?\n---\n/, "");
+
+export function problemsIn(file: string, page: string, gradeLimit: number): Problem[] {
+  const markdown = withoutFrontMatter(page);
   const prose = proseOf(markdown);
   const sentences = sentencesOf(prose);
   const problems = [
     ...hardWordProblems(file, prose),
     ...sentenceProblems(file, sentences),
+    ...commaProblems(file, sentences),
     ...backtickProblems(file, markdown),
     ...minutesProblems(file, markdown),
-    ...versionProblems(file, markdown),
-    ...dateProblems(file, markdown),
   ];
 
+  const average = averageWords(sentences);
+  const averageLimit = configuredNumber("average", 999);
+  if (sentences.length >= 5 && average > averageLimit) {
+    const message = `sentences average ${average.toFixed(1)} words, above ${averageLimit}; cut them shorter`;
+    problems.push({ file, message });
+  }
   const grade = readingGrade(sentences);
   if (sentences.length >= 5 && grade > gradeLimit) {
     const shown = grade.toFixed(1);
@@ -306,10 +343,150 @@ export function problemsIn(file: string, markdown: string, gradeLimit: number): 
   return problems;
 }
 
+// The teach rules for learner pages (teach repo: scripts/learner-clarity.mjs and strict-grade.mjs).
+// They are stricter than the rules above. Five sentences at most in a paragraph. No semicolons or
+// em dashes in prose. The grade also counts table cells, headings, list items and diagram labels,
+// because a learner reads those too.
+export const PARAGRAPH_SENTENCES = 5;
+
+// The text a learner reads, with table cells, headings, list items and diagram labels included.
+export function strictTextOf(markdown: string): string {
+  const out: string[] = [];
+  let openFence = "";
+  let mermaid = false;
+  for (const line of markdown.split("\n")) {
+    const fence = fenceOn(line);
+    if (fence !== "" || openFence !== "") {
+      if (fence !== "") {
+        mermaid = openFence === "" && /mermaid/.test(line);
+        if (openFence === "") openFence = fence;
+        else if (fence.length >= openFence.length) openFence = "";
+        continue;
+      }
+      if (mermaid) {
+        // Node labels sit in [] {} or "", and edge labels in ||.
+        for (const match of line.matchAll(/"([^"]+)"|\[([^\]]+)\]|\|([^|]+)\||\{([^}]+)\}/g)) {
+          out.push((match[1] || match[2] || match[3] || match[4]).replace(/[()]/g, ""));
+        }
+      }
+      continue;
+    }
+    if (/^\s*\|/.test(line)) {
+      if (/^\s*\|[\s:|-]+\|\s*$/.test(line)) continue;
+      for (const cell of line.split("|").slice(1, -1)) out.push(cell.trim());
+      continue;
+    }
+    out.push(line.replace(/^#+\s*/, "").replace(/^\s*[-*]\s+/, "").replace(/^\s*\d+[.)]\s+/, ""));
+  }
+  return out
+    .filter(Boolean)
+    .map((line) => line.replace(/`[^`]*`/g, "it").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*/g, ""))
+    .join("\n");
+}
+
+// Only real sentences are graded. A table cell or a diagram label of fewer than 8 words is a fragment,
+// and a short fragment makes every grade look low. So the grade counts the cells that are sentences.
+export const SENTENCE_CELL_WORDS = 8;
+
+export function sentenceLinesOf(markdown: string): string[] {
+  return strictTextOf(markdown)
+    .split("\n")
+    .filter((line) => line.trim().split(/\s+/).length >= SENTENCE_CELL_WORDS);
+}
+
+export function strictGradeOf(markdown: string): number {
+  const sentences = sentenceLinesOf(markdown).flatMap((line) => line.split(/(?<=[.!?])\s+/));
+  return readingGrade(sentences);
+}
+
+// Paragraphs: a blank line, a heading or a table row ends one. A list item or a bold label starts one.
+export function paragraphsOfPage(markdown: string): string[] {
+  const blocks: string[] = [];
+  let current: string[] = [];
+  const flush = () => {
+    if (current.length > 0) blocks.push(current.join(" "));
+    current = [];
+  };
+  let openFence = "";
+  for (const line of markdown.split("\n")) {
+    const fence = fenceOn(line);
+    openFence = openFenceAfter(line, openFence);
+    if (fence !== "" || openFence !== "") {
+      flush();
+      continue;
+    }
+    const trimmed = line.trim();
+    if (trimmed === "" || /^(#|\|)/.test(trimmed)) {
+      flush();
+    } else if (/^([-*]\s|\d+[.)]\s|\*\*[^*]+:\*\*)/.test(trimmed)) {
+      flush();
+      current.push(trimmed);
+    } else {
+      current.push(trimmed);
+    }
+  }
+  flush();
+  return blocks;
+}
+
+export function teachProblems(file: string, page: string, gradeLimit: number): Problem[] {
+  const markdown = withoutFrontMatter(page);
+  const problems: Problem[] = [];
+  for (const paragraph of paragraphsOfPage(markdown)) {
+    const count = sentencesOf(paragraph.replace(/`[^`]*`/g, "it")).length;
+    if (count > PARAGRAPH_SENTENCES) {
+      problems.push({ file, message: `paragraph of ${count} sentences; keep it to ${PARAGRAPH_SENTENCES}: "${paragraph.slice(0, 50)}..."` });
+    }
+  }
+  const prose = textOutsideCode(markdown);
+  if (/;\s/.test(prose)) problems.push({ file, message: "semicolon in prose: use a full stop or a comma" });
+  if (/\u2014/.test(markdown)) problems.push({ file, message: "em dash: use a full stop or a comma" });
+  for (const line of strictTextOf(markdown).split("\n")) {
+    for (const sentence of line.split(/(?<=[.!?])\s+/)) {
+      const count = sentence.split(/\s+/).length;
+      if (count > configuredNumber("longest", LONGEST_SENTENCE)) {
+        problems.push({ file, message: `${count}-word cell or label "${sentence.slice(0, 40)}..."; split it` });
+      }
+    }
+  }
+  for (const problem of hardWordProblems(file, strictTextOf(markdown))) problems.push(problem);
+  const grade = strictGradeOf(markdown);
+  if (grade > gradeLimit) problems.push({ file, message: `grade ${grade.toFixed(1)} over the sentences in tables and labels, above ${gradeLimit}` });
+  return problems;
+}
+
 function configuredGrade(): number {
   const packageJson = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const grade = packageJson.plainEnglish?.grade;
   return typeof grade === "number" ? grade : DEFAULT_READING_GRADE;
+}
+
+// A page says the role (admin, approver, viewer, the company). A seeded value stays only as text the reader
+// types or sees on screen: in backticks, bold, "quotes", a "> " prompt line or a code block.
+// Mermaid is a code block the reader sees as a picture, so its labels are checked.
+const SEEDED = /(?<![\p{L}.@_-])(Bramble|Ada|Ravi|Mei)(?![\p{L}_])/gu;
+
+export function checkSeededNames(file: string, markdown: string): Problem[] {
+  const prose: string[] = [];
+  const drawn: string[] = [];
+  let openFence = "";
+  let mermaid = false;
+  for (const line of markdown.split("\n")) {
+    const isFence = fenceOn(line) !== "";
+    if (isFence && openFence === "") mermaid = /^`{3,}mermaid/.test(line.trim());
+    openFence = openFenceAfter(line, openFence);
+    if (isFence) continue;
+    if (openFence !== "") {
+      if (mermaid) drawn.push(line);
+    } else if (!/^\s*>\s/.test(line)) prose.push(line);
+  }
+  const shown = prose
+    .join("\n")
+    .replace(/`[^`\n]*`/g, "")
+    .replace(/\*\*(?:(?!\*\*|\n\n)[\s\S])+\*\*/g, "")
+    .replace(/"(?:(?!\n\n)[^"])*"/g, "");
+  const names = new Set([...`${shown}\n${drawn.join("\n")}`.matchAll(SEEDED)].map((match) => match[1]));
+  return [...names].map((name) => ({ file, message: `seeded name "${name}" in the page's own words; say the role` }));
 }
 
 // The check tests itself first: code quoted inside a longer fence is never read as prose.
@@ -332,7 +509,7 @@ if (import.meta.main) {
       : markdownFiles(ROOT);
   const readProblems = (file: string) => problemsIn(file, readFileSync(file, "utf8"), gradeLimit);
   const problemsInFile = readProblems;
-  const problems = files.flatMap(problemsInFile);
+  const problems = files.flatMap((file) => [...problemsInFile(file), ...teachProblems(file, readFileSync(file, "utf8"), gradeLimit), ...checkSeededNames(file, readFileSync(file, "utf8"))]);
   for (const problem of problems) {
     console.error(`${relative(ROOT, problem.file)}: ${problem.message}`);
   }

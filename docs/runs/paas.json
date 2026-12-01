@@ -1,0 +1,15 @@
+{
+  "step": "paas",
+  "where": "local",
+  "machine": "darwin/arm64",
+  "p50Ms": 14.2,
+  "p95Ms": 28.7,
+  "coldStartMs": 1402,
+  "idleMemoryMb": 134,
+  "imageSizeMb": 1717,
+  "notes": [
+    "Times are for the courses page, which reads the database.",
+    "Memory is the web service and the database. Coolify itself used 481 MB more."
+  ],
+  "deploySeconds": 338
+}

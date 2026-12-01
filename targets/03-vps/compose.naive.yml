@@ -1,0 +1,9 @@
+# THE NAIVE WAY: the app and the front door are started once, by hand.
+# Nothing says to start them again after the server restarts.
+services:
+  app:
+    labels: { dw.step: vps }
+    restart: "no"
+  caddy:
+    labels: { dw.step: vps }
+    restart: "no"

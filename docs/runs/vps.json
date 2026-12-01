@@ -1,0 +1,15 @@
+{
+  "step": "vps",
+  "where": "local",
+  "machine": "darwin/arm64",
+  "p50Ms": 1.5,
+  "p95Ms": 5.1,
+  "coldStartMs": 37721,
+  "idleMemoryMb": 715,
+  "imageSizeMb": 168,
+  "notes": [
+    "Cold start is the time from a server reboot until the app and sign-in both answer.",
+    "Idle memory is the sum of the app's containers, without the operating system."
+  ],
+  "deploySeconds": 252
+}

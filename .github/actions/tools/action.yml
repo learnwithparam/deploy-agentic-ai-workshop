@@ -1,0 +1,30 @@
+name: Tools
+description: The pinned tools the gate and the steps need.
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: 1.4.4
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24
+    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      with:
+        terraform_version: 1.17.2
+        terraform_wrapper: false
+    - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      with:
+        version: v4.3.2
+    - uses: aws-actions/setup-sam@341eee193f458fa5aae5d52c94b0c5cf3a1c5a52 # v3
+      with:
+        version: 1.174.1
+        use-installer: true
+    - name: Bicep and the diagram renderer
+      shell: bash
+      run: |
+        sudo curl --fail --silent --show-error --location --output /usr/local/bin/bicep https://github.com/Azure/bicep/releases/download/v0.49.2/bicep-linux-x64
+        sudo chmod +x /usr/local/bin/bicep
+        npm install --global @mermaid-js/mermaid-cli@11.6.0
+    - shell: bash
+      run: bun install --frozen-lockfile

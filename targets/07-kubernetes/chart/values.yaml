@@ -1,0 +1,34 @@
+# One switch for the lesson. False is the broken way: no probes and no limits.
+guarded: true
+# The apps start after sign-in and permissions are set up.
+apps:
+  enabled: false
+  image: dw-kubernetes-app:1
+setup:
+  enabled: false
+  image: dw-kubernetes-setup:1
+platform:
+  postgres: postgres:17.12-trixie
+  keycloak: quay.io/keycloak/keycloak:26.8.2
+  openfga: openfga/openfga:v1.22.1
+  minio: cgr.dev/chainguard/minio@sha256:f6243be11aaaa2fe654d260558e2b3fcef50135e78a3abfd0db802b13444f059
+sidecar: caddy:2.10.2
+# A laptop cluster has the images loaded into it. Your own cluster pulls them from your registry.
+pullPolicy: Never
+# A laptop cluster opens these ports. On your own cluster, kubectl opens them for you instead.
+nodePorts: true
+# The script that makes one database for each service. It comes from the app: --set-file.
+databasesScript: ""
+# The ports a browser uses. Kubernetes sends each one to a node port: 30000 plus the last three digits.
+# The ports your browser opens are the app's ports plus 10000, so this step can run beside the
+# teammates app itself. Sign-in follows the same rule.
+keycloakBrowser: 18190
+processes:
+  - { name: lmail, file: apps/lmail/main.ts, port: 8801, browser: 18801, nodePort: 30801, memory: 384Mi }
+  - { name: ldrive, file: apps/ldrive/main.ts, port: 8802, browser: 18802, nodePort: 30802, memory: 384Mi }
+  - { name: quirkbooks, file: apps/quirkbooks/main.ts, port: 8803, browser: 18803, nodePort: 30803, memory: 384Mi }
+  - { name: gateway, file: src/server/gateway.ts, port: 8788, memory: 512Mi }
+  - { name: web, file: src/server/web.ts, port: 8790, browser: 18790, nodePort: 30790, memory: 512Mi }
+  - { name: worker, file: src/server/worker.ts, memory: 768Mi }
+  - { name: scheduler, file: src/server/scheduler.ts, memory: 384Mi }
+  - { name: dispatcher, file: src/server/dispatcher.ts, memory: 384Mi }

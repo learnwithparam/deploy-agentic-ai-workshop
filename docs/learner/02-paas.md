@@ -1,0 +1,157 @@
+# Step 2: your own platform, one file
+
+The app is a site assistant. It lists courses and answers questions about them from a database.
+
+## Problem
+
+The app needs a web server and Postgres. You can click both together in a dashboard. Nobody can repeat your clicks.
+
+The app also needs its database prepared before the first visitor. For example, a new database has no tables and no vector search. The server still starts, so the deploy looks fine. Every page then fails.
+
+The app has a second surprise. It was only ever run on `localhost`. Its sign-in refuses any other hostname, so every page fails on a real address.
+
+## What you build
+
+[Coolify](https://coolify.io) is a platform you can run on any Linux server. You build one `compose.yml` file for it that names:
+
+- the web service and its health check page.
+- the database.
+- every setting the app reads, as a variable the platform keeps.
+- a release step that prepares the database before traffic arrives.
+
+On your laptop Coolify runs inside an OrbStack Linux machine called `dw-paas`. It is the real platform, not a stand-in.
+
+## How it works
+
+```mermaid
+sequenceDiagram
+    participant You
+    participant Registry
+    participant Coolify
+    participant Release as Release step
+    participant DB as Postgres
+    participant Web
+    You->>Registry: push the image
+    You->>Coolify: compose file and variables
+    Coolify->>DB: start
+    Coolify->>Release: run it once, before any traffic
+    Release->>DB: switch on pgvector, make tables, read the site
+    Release-->>Coolify: done
+    Coolify->>Web: start
+    Coolify->>Web: health check
+    Web-->>Coolify: 200, now send visitors
+```
+
+Read these files in `targets/02-paas`:
+
+- `compose.yml` is what you hand to Coolify.
+- `target.ts` builds the image and drives the deploy.
+- `coolify.ts` holds the few API calls the deploy needs.
+- `server/install-coolify.sh` installs Coolify on a new server.
+- `image/release.sh` is the release step.
+- `image/public-url.ts` lets the sign-in use the real address.
+
+## Build it
+
+You need an OpenRouter key and an Anthropic key in your `.env` file. The first run installs Coolify and builds the app, which takes about five minutes. It also needs about 3 GB of free memory in Docker.
+
+First the broken way. The web service starts with no release step.
+
+```bash
+NAIVE=1 bun run up paas
+NAIVE=1 bun run verify paas
+```
+
+The deploy itself goes through. The check then gets status 500 from the courses page. The database is empty, so the app cannot read its own tables.
+
+Take it down, then deploy the fixed way:
+
+```bash
+bun run down paas
+bun run up paas
+```
+
+The release step reads the public course pages into the database. This costs a very small amount at your embedding provider.
+
+### Look at the dashboard
+
+Open `http://127.0.0.1:8000`. Use this address and not `localhost`, or live updates fail.
+
+Sign in as `dw@example.com`. This command prints the password, which was made for this machine only:
+
+```bash
+orb -m dw-paas -u root cat /root/dw/admin-password
+```
+
+Open the project `dw-paas`, then the service. `Web` and `Db` are running and healthy. `Release` shows `Exited` because it runs once and then stops.
+
+![Your service in the Coolify dashboard](../shots/paas-dashboard.png)
+
+### Your own platform
+
+The same files deploy to any Coolify you run, on any server. Only your `.env` file changes.
+
+```bash
+DEPLOY_TO=cloud
+COOLIFY_URL=https://coolify.example.com
+COOLIFY_TOKEN=your-api-token
+PAAS_IMAGE=ghcr.io/yourname/dw-site-assistant:1
+PAAS_SITE_URL=https://assistant.example.com
+```
+
+Make the token in the Coolify dashboard under its API settings. Sign Docker in to your registry first. Coolify must be able to pull from it. Set up the name and certificate for your site in Coolify.
+
+Then run the same four commands as before. We wrote this path and never ran it against a server on the internet.
+
+If you would rather rent a platform, `render.yaml` describes the same stack as a [Render Blueprint](https://render.com/docs/blueprint-spec). We do not run that file here.
+
+## Prove it
+
+```bash
+bun run verify paas
+```
+
+It checks that:
+
+- the page lists courses from the database.
+- the page also loads under a public hostname.
+- the assistant takes a question.
+- a real model answers it.
+
+![The courses page served by your platform](../shots/paas-courses.png)
+
+[The whole run, recorded in a terminal](../casts/paas.cast). Play it with `asciinema play docs/casts/paas.cast`.
+
+## Stuck points
+
+- `OPENROUTER_API_KEY` is missing: this app uses it to search by meaning. Add it to your settings file.
+- Port 8000 or 3102 is busy: stop whatever uses it. The dashboard and the app need them.
+- The build stops on a type check: the pinned app version changed. Compare `apps.lock.json`.
+- The deploy waits and never finishes: Docker is short of memory. Stop other containers.
+
+## Watch for
+
+- A release step must be safe to run twice. It runs on every deploy.
+- A health check page should touch what can break. This one reads the database.
+- Keep passwords and keys as variables in the platform. They never go into git.
+- Coolify uses memory of its own. A small server spends part of it on the platform.
+- Nobody backs up this database yet. Turn backups on for a real server.
+- The assistant has a daily spending limit in `compose.yml`. Keep one on any public page that calls a model.
+
+## Results
+
+```bash
+bun run measure paas
+```
+
+The numbers go into [the results table](../results.md). They are from your laptop, not from a rented server.
+
+Finish with:
+
+```bash
+bun run down paas
+```
+
+## Next
+
+The platform made the choices for you. In the next step you own one server and make those choices yourself.

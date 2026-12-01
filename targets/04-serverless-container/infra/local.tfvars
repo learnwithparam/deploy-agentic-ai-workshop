@@ -1,0 +1,6 @@
+project         = "floci-local"
+region          = "us-east1"
+agent_image     = "dw-expense-agent:local"
+page_image      = "dw-expense-page:local"
+emulator        = "http://localhost:4588"
+emulator_inside = "floci-gcp:4588"
