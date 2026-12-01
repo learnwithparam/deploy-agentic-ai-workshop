@@ -7,7 +7,7 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 | edge | 6 | 2415 | 14.6 | 28.2 | 611 | - |
 | paas | 338 | 1402 | 14.2 | 28.7 | 134 | 1717 |
 | vps | 252 | 37721 | 1.5 | 5.1 | 715 | 168 |
-| serverless-container | 31 | 11643 | 58.3 | 163.5 | 302 | 431 |
+| serverless-container | 31 | 10963 | 48.5 | 95.3 | 304 | 431 |
 | functions-queue | 50 | 994 | 1100.2 | 1426.1 | 152 | 1811 |
 | azure | 38 | 4296 | 3 | 4.7 | 267 | 1785 |
 | kubernetes | 200 | 18638 | 2.8 | 12.2 | 2074 | 764 |
