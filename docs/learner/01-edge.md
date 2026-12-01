@@ -74,7 +74,9 @@ It checks that the page script holds no key and that a stranger cannot publish. 
 
 ![The news page showing today's first card](../shots/edge-news.png)
 
-[The whole run, recorded in a terminal](../casts/edge.cast). Play it with `asciinema play docs/casts/edge.cast`.
+The whole run, from the broken way to a clean laptop:
+
+![The edge run recorded in a terminal](../casts/edge.gif)
 
 ## Stuck points
 

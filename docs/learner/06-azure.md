@@ -114,7 +114,9 @@ The first run sends the firm's sample requests to a real model. That takes a few
 
 ![The lawyer's board](../shots/azure-board.png)
 
-[The whole run, recorded in a terminal](../casts/azure.cast). Play it with `asciinema play docs/casts/azure.cast`.
+The whole run, from the broken way to a clean laptop:
+
+![The azure run recorded in a terminal](../casts/azure.gif)
 
 ## Stuck points
 

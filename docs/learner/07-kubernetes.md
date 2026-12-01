@@ -117,7 +117,9 @@ The question uses a real model. It costs less than a cent.
 
 ![The signed-in board](../shots/kubernetes-board.png)
 
-[The whole run, recorded in a terminal](../casts/kubernetes.cast). Play it with `asciinema play docs/casts/kubernetes.cast`.
+The whole run, from the broken way to a clean laptop:
+
+![The kubernetes run recorded in a terminal](../casts/kubernetes.gif)
 
 To look around the cluster, point `kubectl` at its own settings file:
 

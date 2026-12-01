@@ -107,7 +107,9 @@ The research uses a real model and real web search. That costs real money, so th
 
 ![The accounts table with one researched company](../shots/functions-queue-accounts.png)
 
-[The whole run, recorded in a terminal](../casts/functions-queue.cast). Play it with `asciinema play docs/casts/functions-queue.cast`.
+The whole run, from the broken way to a clean laptop:
+
+![The functions-queue run recorded in a terminal](../casts/functions-queue.gif)
 
 ## Stuck points
 
