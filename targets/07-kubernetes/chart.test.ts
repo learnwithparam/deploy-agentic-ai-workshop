@@ -20,3 +20,8 @@ test("every port the browser opens leads to a service in the chart", () => {
   expect(platform).toContain("nodePort: 30190");
   for (const one of values.processes.filter((each) => each.browser)) expect(one.nodePort, one.name).toBeGreaterThan(30000);
 });
+
+test("the setup image takes the app image's name, so it also builds under your registry's name", () => {
+  expect(read("Dockerfile")).toContain("FROM ${APP_IMAGE}");
+  expect(read("target.ts")).toContain("`APP_IMAGE=${tags.app}`");
+});
