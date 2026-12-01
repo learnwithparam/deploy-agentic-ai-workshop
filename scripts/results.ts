@@ -1,4 +1,4 @@
-// bun run results. Turns the measured runs into a table and a page you can compare on.
+// bun run results. Turns the measured runs into one table you can compare on.
 // With --check it fails when the written files no longer match the runs.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -48,45 +48,6 @@ export function markdown(runs: Run[], prices: Record<string, Price>): string {
   ].join("\n");
 }
 
-const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-
-export function page(runs: Run[], prices: Record<string, Price>): string {
-  const bars = COLUMNS.slice(1).map((column) => {
-    const found = runs.flatMap((run) => {
-      const value = column.value(run);
-      return typeof value === "number" ? [{ step: run.step, value }] : [];
-    });
-    const most = Math.max(1, ...found.map((one) => one.value));
-    const rows = found.map((one) => `<div class="row"><span>${escape(one.step)}</span><i style="width:${Math.max(1, (one.value / most) * 100)}%"></i><b>${one.value}</b></div>`);
-    return `<section><h2>${escape(column.title)}</h2>${rows.join("")}</section>`;
-  });
-  const costs = runs.flatMap((run) => {
-    const price = prices[run.step];
-    return price ? [`<tr><th>${escape(run.step)}</th><td>${escape(price.provider)}</td><td>${escape(price.monthly)}</td><td>${escape(price.assumes)}</td><td><a href="${escape(price.source)}" target="_blank" rel="noopener">source</a></td></tr>`] : [];
-  });
-  return `<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Compare the deployment styles</title>
-<style>
-  body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:1.5rem;color:#1b1b1f;background:#fff}
-  .row{display:grid;grid-template-columns:12rem 1fr 5rem;gap:.75rem;align-items:center;margin:.25rem 0}
-  i{display:block;height:1rem;background:#3b5bdb;border-radius:3px}
-  b{text-align:right}
-  table{border-collapse:collapse;width:100%}
-  th,td{border:1px solid #ccc;padding:.4rem;text-align:left;vertical-align:top}
-  @media (prefers-color-scheme:dark){body{color:#eee;background:#151518}i{background:#91a7ff}a{color:#91a7ff}}
-</style>
-<h1>Compare the deployment styles</h1>
-<p>Measured on emulators on one laptop. Shorter bars are lower numbers.</p>
-${bars.join("\n")}
-<h2>Monthly cost</h2>
-<table><tr><th>Step</th><th>Provider</th><th>Monthly</th><th>Assumes</th><th>Source</th></tr>${costs.join("")}</table>
-</html>
-`;
-}
-
 function read<T>(path: string, fallback: T): T {
   return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : fallback;
 }
@@ -98,7 +59,7 @@ if (import.meta.main) {
     return existsSync(path) ? [JSON.parse(readFileSync(path, "utf8")) as Run] : [];
   });
   const prices = read<Record<string, Price>>(join(docs, "prices.json"), {});
-  const wanted: Record<string, string> = { "results.md": markdown(runs, prices), "index.html": page(runs, prices) };
+  const wanted: Record<string, string> = { "results.md": markdown(runs, prices) };
   const checking = process.argv.includes("--check");
   let stale = 0;
   for (const [name, text] of Object.entries(wanted)) {
