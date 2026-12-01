@@ -2,15 +2,15 @@
   "step": "functions-queue",
   "where": "local",
   "machine": "darwin/arm64",
-  "p50Ms": 1100.2,
-  "p95Ms": 1426.1,
-  "coldStartMs": 994,
-  "idleMemoryMb": 152,
+  "p50Ms": 2700.7,
+  "p95Ms": 5762.9,
+  "coldStartMs": 1789,
   "imageSizeMb": 1811,
+  "idleMemoryMb": 120,
   "notes": [
     "Times are for the sign-in page.",
     "Locally every call starts a new container, so each time includes a start.",
     "Memory is floci and the database. No function runs while idle."
   ],
-  "deploySeconds": 50
+  "deploySeconds": 36
 }
