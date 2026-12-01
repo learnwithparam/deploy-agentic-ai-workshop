@@ -24,7 +24,8 @@ export type Target = {
   measure(context: Context): Promise<Measurement>;
   down(context: Context): Promise<void>;
   // Pages worth a screenshot while the step is up.
-  shots?(context: Context): Promise<{ name: string; url: string; trustAnyCertificate?: boolean }[]>;
+  // signedIn is a browser state file, for a page that needs a signed-in person.
+  shots?(context: Context): Promise<{ name: string; url: string; trustAnyCertificate?: boolean; signedIn?: string }[]>;
 };
 
 export const STEPS = ["edge", "paas", "vps", "serverless-container", "functions-queue", "azure", "kubernetes"] as const;

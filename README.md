@@ -12,6 +12,7 @@ Start with [setting up your laptop](docs/learner/00-setup.md).
 | [A web app and Postgres](docs/learner/02-paas.md) | managed platform, one file | compose made from `render.yaml` | Render |
 | [One server you own](docs/learner/03-vps.md) | Docker Compose and Caddy | an OrbStack Linux machine | our own server |
 | [Containers on demand](docs/learner/04-serverless-container.md) | Terraform for Cloud Run and Pub/Sub | floci-gcp | Google Cloud, checked only |
+| [Functions and a queue](docs/learner/05-functions-queue.md) | AWS SAM for Lambda and SQS | floci | AWS, checked only |
 
 ## How every step teaches
 

@@ -31,9 +31,15 @@ async function screenshots(step: StepName) {
   for (const shot of shots) {
     // A server with a certificate it signed itself: tell the screenshot browser to accept it.
     const config = shot.trustAnyCertificate ? [`--config=${join(ROOT, "scripts", "playwright-any-certificate.json")}`] : [];
-    await output(["playwright-cli", "open", shot.url, ...config]);
+    // A signed-in page opens empty first, so the person is signed in before it is asked for.
+    await output(["playwright-cli", "open", ...(shot.signedIn ? [] : [shot.url]), ...config]);
     await output(["playwright-cli", "resize", "1100", "760"]);
-    await Bun.sleep(2500);
+    if (shot.signedIn) {
+      await output(["playwright-cli", "state-load", shot.signedIn]);
+      await output(["playwright-cli", "goto", shot.url]);
+    }
+    // A page served by functions that start from cold needs longer to draw.
+    await Bun.sleep(shot.signedIn ? 12_000 : 2500);
     await run(["playwright-cli", "screenshot", `--filename=${join(dir, `${step}-${shot.name}.png`)}`], { quiet: true });
     await output(["playwright-cli", "close"]);
   }

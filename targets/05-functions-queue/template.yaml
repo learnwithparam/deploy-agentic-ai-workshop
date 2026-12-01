@@ -1,0 +1,84 @@
+# AWS SAM: the web function, its public address, a queue and the worker.
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Research agent as functions and a queue.
+
+Parameters:
+  ImageUri: { Type: String }
+  SendToQueue: { Type: String, AllowedValues: ["yes", "no"], Default: "yes" }
+  AuthHosts: { Type: String, Description: The host names people sign in on. }
+  AuthProtocol: { Type: String, Default: https }
+  # Keys are hidden in the console. For real work keep them in Secrets Manager.
+  DatabaseUrl: { Type: String, NoEcho: true }
+  AuthSecret: { Type: String, NoEcho: true }
+  OpenRouterKey: { Type: String, NoEcho: true }
+
+Globals:
+  Function:
+    MemorySize: 1024
+    Environment:
+      Variables:
+        DATABASE_URL: !Ref DatabaseUrl
+        BETTER_AUTH_SECRET: !Ref AuthSecret
+        OPENROUTER_API_KEY: !Ref OpenRouterKey
+        MODEL: openrouter:openai/gpt-6-luna
+        SEARCH_MODEL: openai/gpt-6-luna
+        AUTH_HOSTS: !Ref AuthHosts
+        AUTH_PROTOCOL: !Ref AuthProtocol
+        # Tracing is not part of this step. These point it at nothing.
+        LANGFUSE_PUBLIC_KEY: not-used
+        LANGFUSE_SECRET_KEY: not-used
+        LANGFUSE_BASE_URL: http://127.0.0.1:9
+
+Resources:
+  Jobs:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: dw-research-jobs
+      # Longer than the worker may run, so a message is not handed out twice.
+      VisibilityTimeout: 360
+      RedrivePolicy: { deadLetterTargetArn: !GetAtt DeadJobs.Arn, maxReceiveCount: 3 }
+  DeadJobs:
+    Type: AWS::SQS::Queue
+    Properties: { QueueName: dw-research-dead }
+
+  Web:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: dw-research-web
+      PackageType: Image
+      ImageUri: !Ref ImageUri
+      Timeout: 60
+      Environment:
+        Variables:
+          SEND_TO_QUEUE: !Ref SendToQueue
+          JOBS_QUEUE_URL: !Ref Jobs
+      Policies:
+        - SQSSendMessagePolicy: { QueueName: !GetAtt Jobs.QueueName }
+  WebAddress:
+    Type: AWS::Lambda::Url
+    Properties: { AuthType: NONE, TargetFunctionArn: !GetAtt Web.Arn }
+  WebPublic:
+    Type: AWS::Lambda::Permission
+    Properties: { Action: lambda:InvokeFunctionUrl, FunctionName: !Ref Web, Principal: "*", FunctionUrlAuthType: NONE }
+
+  Worker:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: dw-research-worker
+      PackageType: Image
+      ImageUri: !Ref ImageUri
+      ImageConfig: { Command: ["bun", "worker.ts"] }
+      Timeout: 300
+      Events:
+        Jobs:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt Jobs.Arn
+            BatchSize: 1
+            # At most two companies at once, so a long list cannot run up the bill.
+            ScalingConfig: { MaximumConcurrency: 2 }
+            FunctionResponseTypes: [ReportBatchItemFailures]
+
+Outputs:
+  Address: { Value: !GetAtt WebAddress.FunctionUrl }

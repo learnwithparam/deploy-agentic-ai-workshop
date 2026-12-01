@@ -1,0 +1,40 @@
+# The local AWS, and the database the functions use.
+name: dw-functions-queue
+services:
+  floci:
+    image: floci/floci:2.6.0
+    labels: { dw.step: functions-queue }
+    ports: ["127.0.0.1:4566:4566"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    environment:
+      FLOCI_HOSTNAME: floci
+      # Throw each function container away after one call, so work left behind is lost.
+      FLOCI_SERVICES_LAMBDA_EPHEMERAL: "true"
+      FLOCI_SERVICES_LAMBDA_DOCKER_NETWORK: dw-functions-queue
+    networks: { default: { aliases: [floci] } }
+  db:
+    image: pgvector/pgvector:0.8.1-pg17
+    labels: { dw.step: functions-queue }
+    environment: { POSTGRES_USER: dw, POSTGRES_PASSWORD: dw, POSTGRES_DB: dw }
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U dw"], interval: 2s, retries: 30 }
+  # Creates the tables once, before the functions are used.
+  migrate:
+    image: 000000000000.dkr.ecr.us-east-1.amazonaws.com/dw-research:1
+    pull_policy: never
+    profiles: [tools]
+    labels: { dw.step: functions-queue }
+    environment:
+      DATABASE_URL: postgres://dw:dw@db:5432/dw
+      BETTER_AUTH_SECRET: used-only-to-create-the-tables
+    working_dir: /app
+    command: ["sh", "-c", "bunx auth@1.7.23 migrate --config packages/auth/auth.ts -y && cd 06-research-agent && ./node_modules/.bin/drizzle-kit migrate"]
+    depends_on: { db: { condition: service_healthy } }
+
+volumes:
+  data:
+    labels: { dw.step: functions-queue }
+networks:
+  default:
+    name: dw-functions-queue
+    labels: { dw.step: functions-queue }

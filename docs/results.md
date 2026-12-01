@@ -8,6 +8,7 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 | paas | 89 | 6674 | 14.4 | 23.6 | 159 | 1717 |
 | vps | 467 | 48083 | 21.2 | 73.6 | 617 | 168 |
 | serverless-container | 31 | 11643 | 58.3 | 163.5 | 302 | 431 |
+| functions-queue | 50 | 994 | 1100.2 | 1426.1 | 152 | 1811 |
 
 ## What it would cost each month
 
@@ -17,6 +18,7 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 | paas | Render | about $13, plus database storage at $0.30 per GB | one 512 MB web service and the smallest paid Postgres; model calls are billed apart | [price page](https://render.com/pricing), read 2026-12-01 |
 | vps | netcup VPS 1000 | about €17 with 19% VAT, on a 12 month term | one server with 4 CPUs and 8 GB of memory; backups and model calls are billed apart | [price page](https://www.netcup.com/en/server/vps), read 2026-12-01 |
 | serverless-container | Google Cloud Run | $0 inside the free tier | request billing under 180,000 vCPU seconds, 360,000 GiB seconds and 2 million requests a month; after that $0.000024 per vCPU second, $0.0000025 per GiB second and $0.40 per million requests; Firestore, Pub/Sub and model calls are billed apart | [price page](https://cloud.google.com/run/pricing), read 2026-12-01 |
+| functions-queue | AWS Lambda and SQS | $0 inside the free tier, database billed apart | under 1 million Lambda requests, 400,000 GB seconds and 1 million SQS requests a month; Lambda after that is $0.20 per million requests and $0.0000166667 per GB second on x86 in us-east-1; the database and model calls are billed apart | [price page](https://aws.amazon.com/lambda/pricing/), read 2026-12-01 |
 
 ## Notes
 
@@ -30,3 +32,6 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 - serverless-container (darwin/arm64): Times are for the approval list, which reads the stored sessions.
 - serverless-container (darwin/arm64): Cold start is the time to ship a new release and get an answer.
 - serverless-container (darwin/arm64): Memory is the two services and floci-gcp on your laptop.
+- functions-queue (darwin/arm64): Times are for the sign-in page.
+- functions-queue (darwin/arm64): Locally every call starts a new container, so each time includes a start.
+- functions-queue (darwin/arm64): Memory is floci and the database. No function runs while idle.
