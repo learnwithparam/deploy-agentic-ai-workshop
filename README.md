@@ -9,6 +9,7 @@ Start with [setting up your laptop](docs/learner/00-setup.md).
 | Step | Style | Local stand-in | Real deploy |
 | --- | --- | --- | --- |
 | [A page and a Worker](docs/learner/01-edge.md) | static files and an edge function | wrangler | Cloudflare Workers |
+| [A web app and Postgres](docs/learner/02-paas.md) | managed platform, one file | compose made from `render.yaml` | Render |
 
 ## How every step teaches
 

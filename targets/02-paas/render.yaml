@@ -1,0 +1,48 @@
+# A Render Blueprint: the web service and its database in one file.
+# On your laptop the same file is turned into a compose file, so there is one source of truth.
+services:
+  - type: web
+    name: dw-site-assistant
+    runtime: docker
+    plan: 0.5c-512mb
+    dockerfilePath: ./targets/02-paas/Dockerfile
+    dockerContext: ./targets/02-paas
+    # Runs after the build and before the new version takes traffic. Needs a paid plan.
+    preDeployCommand: sh /app/release.sh
+    # This page reads the database, so a broken database means a failed deploy, not a broken site.
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: dw-site-db
+          property: connectionString
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: MODEL
+        value: anthropic:claude-haiku-5-5
+      - key: DECISION_MODEL
+        value: openai/gpt-6-luna-decisions
+      - key: EMBEDDING_MODEL
+        value: openai/text-embedding-3-small
+      - key: SITE_ASSISTANT_PER_MINUTE
+        value: "6"
+      - key: SITE_ASSISTANT_DAILY_CAP_USD
+        value: "1"
+      - key: SITE_ASSISTANT_IP_HEADER
+        value: cf-connecting-ip
+      # Traces are off in this step. The app asks for these values, so they point nowhere.
+      - key: LANGFUSE_BASE_URL
+        value: http://127.0.0.1:9
+      - key: LANGFUSE_PUBLIC_KEY
+        value: traces-off
+      - key: LANGFUSE_SECRET_KEY
+        value: traces-off
+
+databases:
+  - name: dw-site-db
+    plan: 0.1c-256mb
+    postgresMajorVersion: "17"

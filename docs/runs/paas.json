@@ -1,0 +1,15 @@
+{
+  "step": "paas",
+  "where": "local",
+  "machine": "darwin/arm64",
+  "p50Ms": 14.4,
+  "p95Ms": 23.6,
+  "coldStartMs": 6674,
+  "idleMemoryMb": 159,
+  "imageSizeMb": 1717,
+  "notes": [
+    "Times are for the courses page, which reads the database.",
+    "Memory is the web service and the database together, on your laptop."
+  ],
+  "deploySeconds": 89
+}

@@ -11,7 +11,8 @@ const LOW_SWAP = 1 * GIGABYTE;
 const COMFORTABLE_FREE = 5 * GIGABYTE;
 
 export type Headroom = { freeBytes: number; swapFreeBytes: number | null };
-export type Container = { id: string; name: string };
+// project is the compose project the container belongs to, or an empty string.
+export type Container = { id: string; name: string; project?: string };
 export type Snapshot = { containers: Container[] };
 export type Resources = { containers: string[]; volumes: string[]; networks: string[]; images: string[]; machines: string[]; clusters: string[] };
 
@@ -27,7 +28,10 @@ export function headroomProblem(room: Headroom): string | undefined {
 
 export function leftovers(before: Snapshot, now: Snapshot, labelled: Resources): string[] {
   const known = new Set(before.containers.map((one) => one.id));
-  const added = now.containers.filter((one) => !known.has(one.id)).map((one) => `container still here: ${one.name}`);
+  // You may start other work while a step runs. A container in someone else's compose project is theirs.
+  // Everything else that is new is ours, such as a function an emulator started.
+  const theirs = (one: Container) => Boolean(one.project) && !one.project?.startsWith("dw-");
+  const added = now.containers.filter((one) => !known.has(one.id) && !theirs(one)).map((one) => `container still here: ${one.name}`);
   const marked = Object.entries(labelled).flatMap(([kind, names]) => (names as string[]).map((name) => `${kind}: ${name}`));
   return [...added, ...marked];
 }
@@ -52,8 +56,9 @@ export async function readHeadroom(): Promise<Headroom> {
 }
 
 export async function snapshot(): Promise<Snapshot> {
-  const rows = await lines(["docker", "ps", "-a", "--format", "{{.ID}} {{.Names}}"]);
-  return { containers: rows.map((row) => ({ id: row.split(" ")[0], name: row.split(" ")[1] })) };
+  const format = '{{.ID}} {{.Names}} {{.Label "com.docker.compose.project"}}';
+  const rows = await lines(["docker", "ps", "-a", "--format", format]);
+  return { containers: rows.map((row) => row.split(" ")).map(([id, name, project]) => ({ id, name, project })) };
 }
 
 export async function labelled(stepName: string): Promise<Resources> {

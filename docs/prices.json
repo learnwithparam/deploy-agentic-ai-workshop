@@ -5,5 +5,12 @@
     "assumes": "under 100,000 requests and 1,000 stored writes a day on the free plan; model calls are billed apart",
     "source": "https://developers.cloudflare.com/workers/platform/pricing/",
     "checked": "2026-12-01"
+  },
+  "paas": {
+    "provider": "Render",
+    "monthly": "about $13, plus database storage at $0.30 per GB",
+    "assumes": "one 512 MB web service and the smallest paid Postgres; model calls are billed apart",
+    "source": "https://render.com/pricing",
+    "checked": "2026-12-01"
   }
 }

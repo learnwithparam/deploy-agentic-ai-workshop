@@ -5,15 +5,19 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 | Step | Deploy (s) | Cold start (ms) | p50 (ms) | p95 (ms) | Idle memory (MB) | Image (MB) |
 | --- | --- | --- | --- | --- | --- | --- |
 | edge | 6 | 2415 | 14.6 | 28.2 | 611 | - |
+| paas | 89 | 6674 | 14.4 | 23.6 | 159 | 1717 |
 
 ## What it would cost each month
 
 | Step | Provider | Monthly | Assumes | Source |
 | --- | --- | --- | --- | --- |
 | edge | Cloudflare Workers | $0 on the free plan, $5 on the paid plan | under 100,000 requests and 1,000 stored writes a day on the free plan; model calls are billed apart | [price page](https://developers.cloudflare.com/workers/platform/pricing/), read 2026-12-01 |
+| paas | Render | about $13, plus database storage at $0.30 per GB | one 512 MB web service and the smallest paid Postgres; model calls are billed apart | [price page](https://render.com/pricing), read 2026-12-01 |
 
 ## Notes
 
 - edge (darwin/arm64): Times are for today.json, read from storage.
 - edge (darwin/arm64): Built page entry: 663 bytes.
 - edge (darwin/arm64): Start time and memory are for the local dev server, not Cloudflare.
+- paas (darwin/arm64): Times are for the courses page, which reads the database.
+- paas (darwin/arm64): Memory is the web service and the database together, on your laptop.

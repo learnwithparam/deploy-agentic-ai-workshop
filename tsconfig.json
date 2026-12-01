@@ -10,5 +10,5 @@
     "types": ["bun", "@cloudflare/workers-types"]
   },
   "include": ["scripts", "targets"],
-  "exclude": ["**/overlay/**", "**/node_modules"]
+  "exclude": ["**/overlay/**", "**/image/**", "**/node_modules"]
 }
