@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { appPath } from "../../scripts/apps.ts";
-import { need } from "../../scripts/env.ts";
+import { need, setting } from "../../scripts/env.ts";
 import { imageSizeMb, timings, toMb } from "../../scripts/load.ts";
 import { expect, output, run, step, waitFor } from "../../scripts/shell.ts";
 import type { Context, Target } from "../../scripts/target.ts";
@@ -53,8 +53,8 @@ async function build(context: Context) {
   step("building the app's image and its setup image");
   const app = appPath("teammates");
   const tags = images();
-  // A cluster you rent runs this processor type. Your laptop uses its own.
-  const platform = onYourCluster() ? ["--platform", "linux/amd64"] : [];
+  // A cluster you rent usually runs this processor type. Your laptop uses its own.
+  const platform = onYourCluster() ? ["--platform", setting("K8S_PLATFORM", "linux/amd64")] : [];
   await run(["docker", "build", ...platform, "--label", LABEL, "--tag", tags.app, app], { quiet: true });
   const rules = join(context.work, "rules");
   mkdirSync(rules, { recursive: true });

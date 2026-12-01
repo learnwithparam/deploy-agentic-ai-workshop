@@ -84,6 +84,8 @@ K8S_KUBECONFIG=/full/path/to/your/kubeconfig
 K8S_IMAGE_REPO=ghcr.io/yourname
 ```
 
+The images are built for Intel processors. For an ARM cluster, also set `K8S_PLATFORM=linux/arm64`.
+
 Sign Docker in to your registry first. The cluster must be allowed to pull from it and must have a default storage class.
 
 Then run the same four commands as before. Everything goes into one namespace called `dw-kubernetes`. Nothing is opened to the internet. While a command runs, `kubectl` opens the app on your laptop. To look at the board afterwards, open the same doors yourself:
