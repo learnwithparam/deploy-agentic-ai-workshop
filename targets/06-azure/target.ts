@@ -87,6 +87,7 @@ function ship(context: Context, release: string) {
   return deploy(context, "app", {
     image: IMAGE,
     release,
+    onEmulator: true,
     keepSecretsInVault: !context.naive,
     ...(context.naive ? { databaseUrl: databaseUrl(context), authSecret: authSecret(context), openRouterKey: need("OPENROUTER_API_KEY") } : {}),
   });

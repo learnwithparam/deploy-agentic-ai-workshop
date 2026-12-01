@@ -6,7 +6,7 @@ Description: Research agent as functions and a queue.
 Parameters:
   ImageUri: { Type: String }
   SendToQueue: { Type: String, AllowedValues: ["yes", "no"], Default: "yes" }
-  AuthHosts: { Type: String, Description: The host names people sign in on. }
+  AuthHosts: { Type: String, Description: "Your app's own host name. Never a wildcard that other people's apps also match." }
   AuthProtocol: { Type: String, Default: https }
   # Keys are hidden in the console. For real work keep them in Secrets Manager.
   DatabaseUrl: { Type: String, NoEcho: true }

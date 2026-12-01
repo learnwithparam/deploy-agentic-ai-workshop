@@ -11,6 +11,9 @@ param release string = '1'
 @description('The registry that holds the image, such as myteam.azurecr.io. Empty on a laptop.')
 param registryServer string = ''
 
+@description('True only for floci-az on a laptop: plain http, and the host is read from X-Forwarded-Host.')
+param onEmulator bool = false
+
 @description('False is the broken way: the values sit in the app settings, where any reader sees them.')
 param keepSecretsInVault bool = true
 
@@ -56,10 +59,11 @@ var inTheOpen = [
 // The app asks for tracing settings. These values are not real and nothing is sent anywhere.
 var plain = [
   { name: 'MODEL', value: model }
-  { name: 'AUTH_HOSTS', value: '*.azurecontainerapps.io' }
-  { name: 'AUTH_PROTOCOL', value: empty(registryServer) ? 'http' : 'https' }
+  // Only this app's own address. A wildcard would also trust apps that other people own.
+  { name: 'AUTH_HOSTS', value: '${name}.${environment.properties.defaultDomain}' }
+  { name: 'AUTH_PROTOCOL', value: onEmulator ? 'http' : 'https' }
   // The laptop emulator replaces the Host header. Azure keeps it.
-  { name: 'AUTH_TRUST_FORWARDED_HOST', value: empty(registryServer) ? 'true' : 'false' }
+  { name: 'AUTH_TRUST_FORWARDED_HOST', value: onEmulator ? 'true' : 'false' }
   { name: 'LEGAL_INTAKE_IP_HEADER', value: 'x-azure-clientip' }
   { name: 'LANGFUSE_PUBLIC_KEY', value: 'pk-off' }
   { name: 'LANGFUSE_SECRET_KEY', value: 'sk-off' }
