@@ -120,7 +120,9 @@ It checks that:
 
 ![The courses page served by your platform](../shots/paas-courses.png)
 
-[The whole run, recorded in a terminal](../casts/paas.cast). Play it with `asciinema play docs/casts/paas.cast`.
+The whole run, from the broken way to a clean laptop:
+
+![The paas run recorded in a terminal](../casts/paas.gif)
 
 ## Stuck points
 

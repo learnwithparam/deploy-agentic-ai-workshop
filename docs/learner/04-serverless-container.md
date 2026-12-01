@@ -115,7 +115,9 @@ It checks that:
 
 ![The approval page with one expense waiting](../shots/serverless-container-approval.png)
 
-[The whole run, recorded in a terminal](../casts/serverless-container.cast). Play it with `asciinema play docs/casts/serverless-container.cast`.
+The whole run, from the broken way to a clean laptop:
+
+![The serverless-container run recorded in a terminal](../casts/serverless-container.gif)
 
 ## Stuck points
 

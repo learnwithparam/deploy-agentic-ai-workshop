@@ -100,7 +100,9 @@ It checks that:
 
 ![The sign-in page served by your server](../shots/vps-sign-in.png)
 
-[The whole run, recorded in a terminal](../casts/vps.cast). Play it with `asciinema play docs/casts/vps.cast`.
+The whole run, from the broken way to a clean laptop:
+
+![The vps run recorded in a terminal](../casts/vps.gif)
 
 No check here asks the desk a question. That needs the model gateway, so the server holds no model key.
 

@@ -24,7 +24,9 @@ export function shapeProblems(file: string, step: string, page: string, exists: 
   if (!page.includes("NAIVE=1")) problems.push(`${file}: show the broken way first, with NAIVE=1`);
   const links = [...page.matchAll(/!?\[[^\]]*\]\(([^)#\s]+)\)/g)].map((found) => found[1]).filter((link) => !/^https?:/.test(link));
   for (const link of links) if (!exists(join(dirname(file), link))) problems.push(`${file}: ${link} does not exist`);
-  if (!links.some((link) => link.endsWith(`${step}.cast`))) problems.push(`${file}: link the terminal recording ${step}.cast`);
+  // A link to a cast is no use on GitHub: the recording has to play on the page itself.
+  const plays = new RegExp(`!\\[[^\\]]*\\]\\(\\.\\./casts/${step}\\.gif\\)`);
+  if (!plays.test(page)) problems.push(`${file}: show the recording on the page, ../casts/${step}.gif`);
   if (!links.some((link) => link.endsWith(".png"))) problems.push(`${file}: show at least one screenshot`);
   return problems;
 }
