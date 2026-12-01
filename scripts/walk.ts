@@ -22,6 +22,13 @@ async function must(command: string, step: StepName) {
   if (!(await runStep(command, step))) throw new Error(`"${command} ${step}" failed.`);
 }
 
+// The broken way must deploy and then be rejected. An "up" that fails proves nothing:
+// it also fails when your laptop is out of memory or the network is down.
+export async function proveBroken(step: StepName, runner: typeof runStep): Promise<void> {
+  if (!(await runner("up", step, true))) throw new Error(`The broken way of "${step}" did not deploy, so nothing is proven. Read the error above.`);
+  if (await runner("verify", step, true)) throw new Error(`The broken way passed verify. The check no longer catches the failure in "${step}".`);
+}
+
 async function screenshots(step: StepName) {
   const target = await loadTarget(step);
   if (!target.shots) return;
@@ -46,8 +53,7 @@ async function screenshots(step: StepName) {
 
 async function walk(step: StepName) {
   try {
-    const naiveUp = await runStep("up", step, true);
-    if (naiveUp && (await runStep("verify", step, true))) throw new Error(`The broken way passed verify. The check no longer catches the failure in "${step}".`);
+    await proveBroken(step, runStep);
     await must("down", step);
     await must("up", step);
     await must("verify", step);
@@ -59,12 +65,14 @@ async function walk(step: StepName) {
   passed(`${step}: the broken way fails, the fixed way passes, and your laptop is clean`);
 }
 
-const step = process.argv[2] as StepName;
-if (!STEPS.includes(step)) {
-  console.error(red(`Name one step: ${STEPS.join(", ")}.`));
-  process.exit(1);
+if (import.meta.main) {
+  const step = process.argv[2] as StepName;
+  if (!STEPS.includes(step)) {
+    console.error(red(`Name one step: ${STEPS.join(", ")}.`));
+    process.exit(1);
+  }
+  await walk(step).catch((error) => {
+    console.error(red(error.message));
+    process.exit(1);
+  });
 }
-await walk(step).catch((error) => {
-  console.error(red(error.message));
-  process.exit(1);
-});
