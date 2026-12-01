@@ -2,15 +2,15 @@
   "step": "kubernetes",
   "where": "local",
   "machine": "darwin/arm64",
-  "p50Ms": 2.8,
-  "p95Ms": 12.2,
-  "coldStartMs": 18638,
-  "idleMemoryMb": 2074,
+  "p50Ms": 3.4,
+  "p95Ms": 6.4,
+  "coldStartMs": 11391,
+  "idleMemoryMb": 2359,
   "imageSizeMb": 764,
   "notes": [
     "Times are for the web process's health page.",
     "Cold start is the time to replace the web process with no failed call.",
     "Memory is the whole cluster: Kubernetes and the app."
   ],
-  "deploySeconds": 200
+  "deploySeconds": 119
 }

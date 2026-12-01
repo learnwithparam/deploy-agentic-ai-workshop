@@ -10,7 +10,7 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 | serverless-container | 31 | 10963 | 48.5 | 95.3 | 304 | 431 |
 | functions-queue | 36 | 1789 | 2700.7 | 5762.9 | 120 | 1811 |
 | azure | 56 | 6951 | 16.2 | 44.2 | 216 | 1785 |
-| kubernetes | 200 | 18638 | 2.8 | 12.2 | 2074 | 764 |
+| kubernetes | 119 | 11391 | 3.4 | 6.4 | 2359 | 764 |
 
 ## What it would cost each month
 
