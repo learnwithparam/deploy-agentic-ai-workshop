@@ -37,4 +37,8 @@ Only one step runs at a time. `up` refuses to start when your laptop or Docker i
 
 ## Measured results
 
-See [the results table](docs/results.md). The same numbers are drawn in `docs/index.html`.
+See [the results table](docs/results.md).
+
+## Build the agents too
+
+This course deploys agents that already work. To learn to build them, join the [Agentic AI Buildcamp](https://maven.com/learnwithparam/agentic-ai-buildcamp). It is a live course on Maven.

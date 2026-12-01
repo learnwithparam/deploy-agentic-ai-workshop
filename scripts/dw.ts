@@ -75,7 +75,8 @@ async function down(name: StepName) {
   const target = await loadTarget(name);
   const context = contextFor(target);
   await target.down(context);
-  if (context.where === "local") await finishGuard(name);
+  if (context.where !== "local") return passed(`${name} is down. Check your account for anything left`);
+  await finishGuard(name);
   passed(`${name} is down and nothing is left behind`);
 }
 
