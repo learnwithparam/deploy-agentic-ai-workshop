@@ -19,5 +19,12 @@
     "assumes": "one server with 4 CPUs and 8 GB of memory; backups and model calls are billed apart",
     "source": "https://www.netcup.com/en/server/vps",
     "checked": "2026-12-01"
+  },
+  "serverless-container": {
+    "provider": "Google Cloud Run",
+    "monthly": "$0 inside the free tier",
+    "assumes": "request billing under 180,000 vCPU seconds, 360,000 GiB seconds and 2 million requests a month; after that $0.000024 per vCPU second, $0.0000025 per GiB second and $0.40 per million requests; Firestore, Pub/Sub and model calls are billed apart",
+    "source": "https://cloud.google.com/run/pricing",
+    "checked": "2026-12-01"
   }
 }

@@ -1,0 +1,16 @@
+{
+  "step": "serverless-container",
+  "where": "local",
+  "machine": "darwin/arm64",
+  "p50Ms": 58.3,
+  "p95Ms": 163.5,
+  "coldStartMs": 11643,
+  "idleMemoryMb": 302,
+  "imageSizeMb": 431,
+  "notes": [
+    "Times are for the approval list, which reads the stored sessions.",
+    "Cold start is the time to ship a new release and get an answer.",
+    "Memory is the two services and floci-gcp on your laptop."
+  ],
+  "deploySeconds": 31
+}
