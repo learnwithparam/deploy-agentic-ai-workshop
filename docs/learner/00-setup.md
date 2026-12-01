@@ -17,12 +17,12 @@ Set aside a short sitting. You need a few free gigabytes of memory.
 
 ```bash
 bun install
-bun run keys     # copies model keys you already have on this machine
+bun run keys     # makes your settings file and says which keys are missing
 bun run fetch    # downloads the apps at the exact versions the lessons use
 bun run doctor   # every line should be ticked
 ```
 
-No keys on this machine yet? Copy `.env.example` to `.env` and put your Anthropic key in it.
+Your settings file is `.env`. Put your Anthropic key and your OpenRouter key in it. Nothing else on your machine is needed.
 
 ## One step at a time
 

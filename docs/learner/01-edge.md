@@ -78,7 +78,7 @@ It checks that the page script holds no key and that a stranger cannot publish. 
 
 ## Stuck points
 
-- `ANTHROPIC_API_KEY` is missing: run `bun run keys`, or fill in `.env`.
+- `ANTHROPIC_API_KEY` is missing: run `bun run keys`, then add it to your settings file.
 - "Another step is still up": run `bun run down` for that step first.
 - The page says there is no news: nothing is published yet. `verify` publishes for you.
 

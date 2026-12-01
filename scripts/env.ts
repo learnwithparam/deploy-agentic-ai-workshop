@@ -9,7 +9,7 @@ export function setting(name: string, fallback = ""): string {
 
 export function need(name: string): string {
   const value = process.env[name];
-  if (!value) throw new Error(`${name} is missing. Run bun run keys, or set it before the command.`);
+  if (!value) throw new Error(`${name} is missing. Add it to your settings file, or set it before the command.`);
   return value;
 }
 

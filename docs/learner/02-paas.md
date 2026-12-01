@@ -110,7 +110,7 @@ It checks that:
 
 ## Stuck points
 
-- `OPENROUTER_API_KEY` is missing: this app uses it to search by meaning. Run `bun run keys`.
+- `OPENROUTER_API_KEY` is missing: this app uses it to search by meaning. Add it to your settings file.
 - Port 8000 or 3102 is busy: stop whatever uses it. The dashboard and the app need them.
 - The build stops on a type check: the pinned app version changed. Compare `apps.lock.json`.
 - The deploy waits and never finishes: Docker is short of memory. Stop other containers.
