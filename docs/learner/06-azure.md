@@ -1,0 +1,125 @@
+# Step 6: Azure
+
+The app takes requests for a law firm. An AI agent sorts each request and then waits for a lawyer. For example, a lawyer declines a case and the agent drafts the letter.
+
+## Problem
+
+The app needs three private values to run. They are the database address, a sign-in key and a model key.
+
+The quick way is to type them into the app settings. Anyone who may read the settings can then read all three.
+
+The app also waits for people. A request may sit for days while you ship new versions.
+
+## What you build
+
+- a container app that runs the web app.
+- a Key Vault that holds the three values.
+- an identity that lets the app read the vault.
+- a Postgres database that also holds the paused work.
+
+On your laptop [floci-az](https://github.com/floci-io/floci-az) plays Azure. It runs your app and database as real containers.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Person[Client or lawyer] --> App[Container app]
+    App -->|asks for a secret| Vault[Key Vault]
+    App -->|rows and paused work| DB[(Postgres)]
+    App --> Model[Model]
+```
+
+The settings hold a pointer to each secret. The value stays in the vault. Azure hands it to the app when a copy starts.
+
+The agent saves its place in Postgres each time it stops. A new copy of the app reads that place and carries on.
+
+Read these files in `targets/06-azure`:
+
+- `infra.bicep` is the base. For example, it holds the vault and the database.
+- `app.bicep` describes the container app.
+- `Dockerfile` builds the app's image.
+- `image/patch.ts` lets sign-in accept the address Azure gives you.
+- `compose.yml` starts floci-az.
+
+Bicep is the usual tool on Azure. On Azure the command that sends it is:
+
+```bash
+az deployment group create --resource-group <your group> --template-file targets/06-azure/infra.bicep
+```
+
+## Build it
+
+First the broken way. The values go into the app settings.
+
+```bash
+NAIVE=1 bun run up azure
+NAIVE=1 bun run verify azure
+```
+
+The check reads the app settings the way any reader can. It finds all three values and fails.
+
+Take it down, then deploy the fixed way:
+
+```bash
+bun run down azure
+bun run up azure
+```
+
+Under the hood `up` builds the image and starts floci-az. It deploys `infra.bicep` and writes the three secrets into the vault. On Azure you would write each one with the Key Vault command in the Azure tool.
+
+Next it creates the tables from a one-off container. On Azure a Container Apps job does this. Last it deploys `app.bicep`.
+
+## Prove it
+
+```bash
+bun run verify azure
+```
+
+It checks that:
+
+- a visitor who is not signed in is sent away.
+- no password or key can be read from the app settings.
+- the lawyer can sign in.
+- a request is waiting for a lawyer.
+- a new version replaces the old container while the request waits.
+- the lawyer's decision resumes the paused work and a letter is drafted.
+
+The first run sends the firm's sample requests to a real model. That takes a few minutes and costs about a cent.
+
+![The lawyer's board](../shots/azure-board.png)
+
+[The whole run, recorded in a terminal](../casts/azure.cast). Play it with `asciinema play docs/casts/azure.cast`.
+
+## Stuck points
+
+- Port 4577 is busy: stop the other floci-az, then run `up` again.
+- The app answers "not in the allowed hosts": your request did not name the app's address.
+- floci-az writes a database down without creating it. `up` creates it for you.
+- floci-az cannot create a secret from Bicep. So `up` writes the secrets after the vault exists.
+
+## Watch for
+
+- A secret in the settings stays in your deploy history too. Change any value that was ever there.
+- Give the app permission to read secrets and nothing more.
+- A new secret value does not reach a running copy at once. Ship a new revision to pick it up.
+- One copy is always on here. Work that runs after an answer would stop if the app scaled to zero.
+- floci-az does not check who may read the vault. The role in `infra.bicep` is not proven here.
+- This step is not deployed to Azure. The Bicep files build and lint, which does not prove they run there.
+
+## Results
+
+```bash
+bun run measure azure
+```
+
+The numbers go into [the results table](../results.md). They come from an emulator, so do not read them as Azure speed.
+
+Finish with:
+
+```bash
+bun run down azure
+```
+
+## Next
+
+The last step runs a whole system of services on Kubernetes.

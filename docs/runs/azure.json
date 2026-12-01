@@ -1,0 +1,16 @@
+{
+  "step": "azure",
+  "where": "local",
+  "machine": "darwin/arm64",
+  "p50Ms": 3,
+  "p95Ms": 4.7,
+  "coldStartMs": 4296,
+  "idleMemoryMb": 267,
+  "imageSizeMb": 1785,
+  "notes": [
+    "Times are for the sign-in page.",
+    "Cold start is the time to ship a new revision until it answers.",
+    "Memory is floci-az, the app and the database."
+  ],
+  "deploySeconds": 38
+}

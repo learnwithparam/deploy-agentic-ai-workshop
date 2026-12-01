@@ -1,0 +1,24 @@
+name: dw-azure
+
+services:
+  # An Azure on your laptop. It starts the database and the app as real containers beside itself.
+  floci:
+    image: floci/floci-az:0.18.0
+    labels:
+      dw.step: azure
+    ports:
+      - "127.0.0.1:4577:4577"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      FLOCI_AZ_SERVICES_CONTAINER_APPS_MOCKED: "false"
+      FLOCI_AZ_SERVICES_POSTGRES_MOCKED: "false"
+      FLOCI_AZ_SERVICES_DOCKER_NETWORK: dw-azure
+    networks:
+      - azure
+
+networks:
+  azure:
+    name: dw-azure
+    labels:
+      dw.step: azure

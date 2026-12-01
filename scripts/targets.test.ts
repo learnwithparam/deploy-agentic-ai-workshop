@@ -37,3 +37,16 @@ test.each(built)("%s labels all it creates, so the guard can find it", (step: St
     }
   }
 });
+
+// A Dockerfile that downloads an app must ask for the version in apps.lock.json.
+test("every Dockerfile builds the pinned version of its app", () => {
+  const lock = JSON.parse(readFileSync(join(ROOT, "apps.lock.json"), "utf8")) as Record<string, { repo: string; sha: string }>;
+  const files = (readdirSync(join(ROOT, "targets"), { recursive: true }) as string[]).filter((file) => file.endsWith("Dockerfile"));
+  for (const file of files) {
+    const text = readFileSync(join(ROOT, "targets", file), "utf8");
+    const repo = text.match(/(https:\/\/github\.com\/\S+?\.git)#\$\{APP_SHA\}/)?.[1];
+    if (!repo) continue;
+    const pinned = Object.values(lock).find((app) => app.repo === repo)?.sha;
+    expect(text.match(/ARG APP_SHA=(\w+)/)?.[1], file).toBe(pinned);
+  }
+});

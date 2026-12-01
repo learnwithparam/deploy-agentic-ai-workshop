@@ -3,6 +3,7 @@
 import { createHmac } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { ROOT } from "../../scripts/env.ts";
 import { timings, toMb } from "../../scripts/load.ts";
 import { expect, output, run, step, waitFor } from "../../scripts/shell.ts";
 import type { Context, Target } from "../../scripts/target.ts";
@@ -235,7 +236,8 @@ const target: Target = {
   },
 
   async shots() {
-    return [{ name: "sign-in", url: `${SITE}/api/auth/sign-in`, trustAnyCertificate: true }];
+    // The server signed its own certificate, so the screenshot browser is told to accept it.
+    return [{ name: "sign-in", url: `${SITE}/api/auth/sign-in`, config: join(ROOT, "scripts", "playwright-any-certificate.json") }];
   },
 };
 

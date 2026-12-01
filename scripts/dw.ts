@@ -78,7 +78,7 @@ async function down(name: StepName) {
 }
 
 async function doctor() {
-  const tools = { docker: ["docker", "version", "--format", "{{.Server.Version}}"], bun: ["bun", "--version"], terraform: ["terraform", "version"], k3d: ["k3d", "version"], orb: ["orb", "version"], sam: ["sam", "--version"], helm: ["helm", "version", "--short"] };
+  const tools = { docker: ["docker", "version", "--format", "{{.Server.Version}}"], bun: ["bun", "--version"], terraform: ["terraform", "version"], k3d: ["k3d", "version"], kubectl: ["kubectl", "version", "--client"], orb: ["orb", "version"], sam: ["sam", "--version"], helm: ["helm", "version", "--short"], bicep: ["bicep", "--version"] };
   for (const [name, command] of Object.entries(tools)) {
     const found = await output(command, { allowFail: true }).catch(() => "");
     console.log(`${found ? "✓" : red("✗")} ${name.padEnd(10)} ${found.split("\n")[0] || "not installed"}`);

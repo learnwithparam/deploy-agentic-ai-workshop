@@ -33,5 +33,12 @@
     "assumes": "under 1 million Lambda requests, 400,000 GB seconds and 1 million SQS requests a month; Lambda after that is $0.20 per million requests and $0.0000166667 per GB second on x86 in us-east-1; the database and model calls are billed apart",
     "source": "https://aws.amazon.com/lambda/pricing/",
     "checked": "2026-12-01"
+  },
+  "azure": {
+    "provider": "Azure Container Apps and PostgreSQL",
+    "monthly": "about $23, plus database storage",
+    "assumes": "one always-on copy with 0.5 vCPU and 1 GiB that is mostly idle in East US, after the free grant, and one B1ms Postgres at $0.017 an hour; busy time costs more; Key Vault is $0.03 per 10,000 operations; model calls are billed apart",
+    "source": "https://azure.microsoft.com/en-us/pricing/details/container-apps/",
+    "checked": "2026-12-01"
   }
 }
