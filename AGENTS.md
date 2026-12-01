@@ -7,6 +7,7 @@
 - `down` returns the laptop to where it was before `up`.
 - Steps run against real programs and emulators. We write no stand-ins of our own.
 - Everything is proven on a laptop. Work on this repo never deploys to a real cloud.
+- CI runs `bun run check` only: no timers, no model keys, no deploys. A test keeps it so.
 - Going to a cloud is only a change to `.env`. A test keeps `.env.example` complete.
 - Every cloud path says it was never run on the real cloud, until someone has run it.
 - Every step has a broken way (`NAIVE=1`) that `verify` rejects. `bun run walk <step>` proves it.
