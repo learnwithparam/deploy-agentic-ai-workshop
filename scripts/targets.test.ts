@@ -54,3 +54,13 @@ test("every Dockerfile builds the pinned version of its app", () => {
     expect(text.match(/ARG APP_SHA=(\w+)/)?.[1], file).toBe(pinned);
   }
 });
+
+// Going to a cloud is only a settings change, so the example settings file must list every name a step reads.
+test("every setting a step reads is listed in the example settings file", () => {
+  const example = readFileSync(join(ROOT, ".env.example"), "utf8");
+  const listed = new Set([...example.matchAll(/^([A-Z][A-Z0-9_]+)=/gm)].map((found) => found[1]));
+  const files = (readdirSync(join(ROOT, "targets"), { recursive: true }) as string[]).filter((file) => file.endsWith(".ts"));
+  const read = files.flatMap((file) => [...readFileSync(join(ROOT, "targets", file), "utf8").matchAll(/\b(?:need|setting)\("([A-Z0-9_]+)"/g)].map((found) => found[1]));
+  expect(read.length).toBeGreaterThan(0);
+  expect([...new Set(read)].filter((name) => !listed.has(name))).toEqual([]);
+});

@@ -61,6 +61,10 @@ Resources:
   WebPublic:
     Type: AWS::Lambda::Permission
     Properties: { Action: lambda:InvokeFunctionUrl, FunctionName: !Ref Web, Principal: "*", FunctionUrlAuthType: NONE }
+  # Since October 2025 AWS asks for this second permission too.
+  WebPublicCall:
+    Type: AWS::Lambda::Permission
+    Properties: { Action: lambda:InvokeFunction, FunctionName: !Ref Web, Principal: "*", InvokedViaFunctionUrl: true }
 
   Worker:
     Type: AWS::Serverless::Function

@@ -62,7 +62,7 @@ bun run down edge
 bun run up edge
 ```
 
-`up` prints an address on your laptop. Wrangler runs the same engine there that Cloudflare runs.
+`up` prints an address on your laptop. `wrangler dev` runs [Miniflare](https://developers.cloudflare.com/workers/testing/miniflare/) there. Miniflare runs the same engine that Cloudflare runs, with a local store.
 
 ## Prove it
 
@@ -96,7 +96,7 @@ bun run measure edge
 
 The numbers go into [the results table](../results.md). Start time and memory belong to the local dev server. Cloudflare does not charge you for idle memory.
 
-You can also deploy for real. First add your Cloudflare values to `.env`. They are `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+You can also deploy for real. First add your Cloudflare values to `.env`. They are `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. We wrote this path and never ran it on Cloudflare.
 
 ```bash
 DEPLOY_TO=cloud bun run up edge

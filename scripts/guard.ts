@@ -9,8 +9,11 @@ const GIGABYTE = 1024 ** 3;
 const LEAST_FREE = 3 * GIGABYTE;
 const LOW_SWAP = 1 * GIGABYTE;
 const COMFORTABLE_FREE = 5 * GIGABYTE;
+// A small pinned image, used to read the memory of the Linux machine Docker runs in.
+const PROBE = "busybox:musl@sha256:80e38f9a1b39188b8bdb28879178edb322a4402b081a9aedda1924609decd6f6";
 
-export type Headroom = { freeBytes: number; swapFreeBytes: number | null };
+// dockerFreeBytes is the memory left inside Docker's own Linux machine. On a Mac it is a separate limit.
+export type Headroom = { freeBytes: number; swapFreeBytes: number | null; dockerFreeBytes: number | null };
 // project is the compose project the container belongs to, or an empty string.
 export type Container = { id: string; name: string; project?: string };
 export type Snapshot = { containers: Container[] };
@@ -22,6 +25,9 @@ export function headroomProblem(room: Headroom): string | undefined {
   // macOS grows swap when it must, so low swap only matters when memory is also tight.
   if (room.swapFreeBytes !== null && room.swapFreeBytes < LOW_SWAP && room.freeBytes < COMFORTABLE_FREE) {
     return `swap is nearly full and only ${free} GB of memory is free`;
+  }
+  if (room.dockerFreeBytes !== null && room.dockerFreeBytes < LEAST_FREE) {
+    return `Docker has only ${(room.dockerFreeBytes / GIGABYTE).toFixed(1)} GB of memory free; this step needs 3 GB`;
   }
   return undefined;
 }
@@ -41,18 +47,20 @@ async function lines(command: string[]): Promise<string[]> {
   return text.split("\n").filter(Boolean);
 }
 
+export function availableBytes(meminfo: string): number {
+  return Number(meminfo.match(/MemAvailable:\s+(\d+)/)?.[1] ?? 0) * 1024;
+}
+
 export async function readHeadroom(): Promise<Headroom> {
-  if (process.platform !== "darwin") {
-    const memory = readFileSync("/proc/meminfo", "utf8");
-    const kilobytes = (key: string) => Number(memory.match(new RegExp(`${key}:\\s+(\\d+)`))?.[1] ?? 0);
-    return { freeBytes: kilobytes("MemAvailable") * 1024, swapFreeBytes: null };
-  }
+  // On Linux, Docker shares the memory of your machine.
+  if (process.platform !== "darwin") return { freeBytes: availableBytes(readFileSync("/proc/meminfo", "utf8")), swapFreeBytes: null, dockerFreeBytes: null };
   const total = Number(await output(["sysctl", "-n", "hw.memsize"]));
   const pressure = await output(["memory_pressure"]);
   const percent = Number(pressure.match(/free percentage:\s*(\d+)%/)?.[1] ?? 0);
   const swap = await output(["sysctl", "-n", "vm.swapusage"]);
   const swapFree = Number(swap.match(/free = ([\d.]+)M/)?.[1] ?? 0);
-  return { freeBytes: (total * percent) / 100, swapFreeBytes: swapFree * 1024 * 1024 };
+  const inside = await output(["docker", "run", "--rm", PROBE, "cat", "/proc/meminfo"]);
+  return { freeBytes: (total * percent) / 100, swapFreeBytes: swapFree * 1024 * 1024, dockerFreeBytes: availableBytes(inside) };
 }
 
 export async function snapshot(): Promise<Snapshot> {

@@ -15,7 +15,8 @@ export async function loadTarget(name: StepName): Promise<Target> {
 }
 
 function contextFor(target: Target): Context {
-  const work = join(WORK, target.name);
+  // Your laptop and your cloud never share saved passwords or state.
+  const work = join(WORK, deployTo() === "cloud" ? `${target.name}-cloud` : target.name);
   mkdirSync(work, { recursive: true });
   return { where: deployTo(), naive: process.env.NAIVE === "1", dir: join(ROOT, "targets", target.folder), work };
 }
@@ -62,7 +63,8 @@ async function measure(name: StepName) {
   const context = contextFor(target);
   const found = await target.measure(context);
   if (existsSync(upSecondsFile(name))) found.deploySeconds ??= Number(readFileSync(upSecondsFile(name), "utf8"));
-  const runs = join(ROOT, "docs", "runs");
+  // The numbers in docs/runs come from your laptop. A cloud run stays in your private folder.
+  const runs = context.where === "local" ? join(ROOT, "docs", "runs") : context.work;
   mkdirSync(runs, { recursive: true });
   const record = { step: name, where: context.where, machine: `${process.platform}/${process.arch}`, ...found };
   writeFileSync(join(runs, `${name}.json`), `${JSON.stringify(record, null, 2)}\n`);

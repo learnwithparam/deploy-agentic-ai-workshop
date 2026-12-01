@@ -1,20 +1,17 @@
 // Step 5: functions and a queue. The page answers at once and another function does the slow work.
-// Local: floci plays Lambda and SQS. The same SAM template describes the real thing.
+// Local: floci plays Lambda and SQS. The same SAM template describes your AWS account.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { need } from "../../scripts/env.ts";
 import { imageSizeMb, memoryMb, timings } from "../../scripts/load.ts";
+import { remoteQuery } from "../../scripts/psql.ts";
 import { expect, output, run, step, waitFor } from "../../scripts/shell.ts";
 import type { Context, Target } from "../../scripts/target.ts";
+import { place, STACK, stackAddress } from "./place.ts";
 
 const LABEL = "dw.step=functions-queue";
 const FLOCI = "http://localhost:4566";
-const REGION = "us-east-1";
-const IMAGE = `000000000000.dkr.ecr.${REGION}.amazonaws.com/dw-research:1`;
-const STACK = "dw-functions-queue";
 const NETWORK = "dw-functions-queue";
-// floci only reads the region and service from this. Nothing is signed and no real account exists.
-const AWS_ENV = { AWS_ACCESS_KEY_ID: "test", AWS_SECRET_ACCESS_KEY: "test", AWS_DEFAULT_REGION: REGION, AWS_ENDPOINT_URL: FLOCI, SAM_CLI_TELEMETRY: "0" };
 const EMAIL = "lead@example.com";
 
 const compose = (context: Context, ...args: string[]) => ["docker", "compose", "-f", join(context.dir, "compose.yml"), ...args];
@@ -29,13 +26,13 @@ function saved(file: string, make: () => string): string {
 }
 
 // The keys go into a private file that sam reads, never onto a command line.
-function samConfig(context: Context): string {
+function samConfig(context: Context, authHosts: string): string {
   const values: Record<string, string> = {
-    ImageUri: IMAGE,
+    ImageUri: place().image,
     SendToQueue: context.naive ? "no" : "yes",
-    AuthHosts: `*.lambda-url.${REGION}.localhost:4566`,
-    AuthProtocol: "http",
-    DatabaseUrl: "postgres://dw:dw@db:5432/dw",
+    AuthHosts: authHosts,
+    AuthProtocol: place().cloud ? "https" : "http",
+    DatabaseUrl: place().database,
     AuthSecret: saved(join(context.work, "auth-secret"), () => crypto.randomUUID() + crypto.randomUUID()),
     OpenRouterKey: need("OPENROUTER_API_KEY"),
   };
@@ -50,7 +47,7 @@ async function aws(service: string, init: { target?: string; body: string }): Pr
   const response = await fetch(FLOCI, {
     method: "POST",
     headers: {
-      authorization: `AWS4-HMAC-SHA256 Credential=test/20260101/${REGION}/${service}/aws4_request, SignedHeaders=host, Signature=0`,
+      authorization: `AWS4-HMAC-SHA256 Credential=test/20260101/us-east-1/${service}/aws4_request, SignedHeaders=host, Signature=0`,
       "content-type": init.target ? "application/x-amz-json-1.0" : "application/x-www-form-urlencoded",
       ...(init.target ? { "x-amz-target": init.target } : {}),
     },
@@ -64,6 +61,7 @@ async function aws(service: string, init: { target?: string; body: string }): Pr
 }
 
 async function address(): Promise<string> {
+  if (place().cloud) return stackAddress();
   const stacks = await aws("cloudformation", { body: `Action=DescribeStacks&Version=2010-05-15&StackName=${STACK}` });
   const found = stacks.match(/<OutputValue>(http[^<]+)<\/OutputValue>/)?.[1];
   if (!found) throw new Error("The stack has no web address.");
@@ -74,8 +72,18 @@ async function address(): Promise<string> {
 const site = (context: Context) => readFileSync(stateFile(context), "utf8");
 
 async function query(sql: string): Promise<string> {
+  const { cloud, database } = place();
+  if (cloud) return remoteQuery(database, sql, LABEL);
   const db = await output(["docker", "ps", "--quiet", "--filter", `label=${LABEL}`, "--filter", "label=com.docker.compose.service=db"]);
   return output(["docker", "exec", db, "psql", "--username", "dw", "--dbname", "dw", "--tuples-only", "--no-align", "--command", sql]);
+}
+
+async function deploy(context: Context, authHosts: string): Promise<void> {
+  const { cloud, region, image, tools } = place();
+  const command = ["sam", "deploy", "--template-file", join(context.dir, "template.yaml"), "--config-file", samConfig(context, authHosts), "--stack-name", STACK, "--region", region];
+  // On AWS, SAM keeps the template in a bucket it makes for you.
+  if (cloud) command.push("--resolve-s3", "--no-fail-on-empty-changeset");
+  await run([...command, "--capabilities", "CAPABILITY_IAM", "--image-repository", image.split(":")[0], "--no-confirm-changeset", "--no-progressbar"], { env: tools, quiet: true, cwd: context.work });
 }
 
 async function request(url: string, cookie: string, init: RequestInit = {}): Promise<Response> {
@@ -143,20 +151,34 @@ const target: Target = {
   name: "functions-queue",
   folder: "05-functions-queue",
   apps: [],
-  cloud: false,
+  cloud: true,
 
   async up(context) {
+    const { cloud, image, database } = place();
     step("building one image for both functions");
-    await run(["docker", "build", "--label", LABEL, "--tag", IMAGE, context.dir], { quiet: true });
-    step("starting floci, an AWS on your laptop, and a database");
-    await run(compose(context, "up", "--detach", "--wait", "db", "floci"), { quiet: true });
-    await run(compose(context, "run", "--rm", "migrate"), { quiet: true });
-    await waitFor(`${FLOCI}/_floci/health`, 120);
-    step("sam deploy: a web function, a queue and a worker function");
-    const template = join(context.dir, "template.yaml");
-    const deploy = ["sam", "deploy", "--template-file", template, "--config-file", samConfig(context), "--stack-name", STACK, "--region", REGION];
-    await run([...deploy, "--capabilities", "CAPABILITY_IAM", "--image-repository", IMAGE.split(":")[0], "--no-confirm-changeset", "--no-progressbar"], { env: AWS_ENV, quiet: true, cwd: context.work });
-    writeFileSync(stateFile(context), await address());
+    // Lambda wants one plain image for its own processor.
+    const platform = cloud ? ["--platform", "linux/amd64", "--provenance=false"] : [];
+    await run(["docker", "build", ...platform, "--label", LABEL, "--tag", image, context.dir], { quiet: true });
+    const tables = { DW_IMAGE: image, DW_DATABASE_URL: database };
+    if (cloud) {
+      step("pushing the image to your registry and creating the tables in your database");
+      await run(["docker", "push", image], { quiet: true });
+      await run(compose(context, "run", "--rm", "--no-deps", "migrate"), { env: tables, quiet: true });
+      step("sam deploy: a web function, a queue and a worker function");
+      // The app trusts only its own address, which AWS picks on the first deploy.
+      await deploy(context, "not-known-yet.invalid");
+      const made = await address();
+      await deploy(context, new URL(made).host);
+      writeFileSync(stateFile(context), made);
+    } else {
+      step("starting floci, an AWS on your laptop, and a database");
+      await run(compose(context, "up", "--detach", "--wait", "db", "floci"), { quiet: true });
+      await run(compose(context, "run", "--rm", "migrate"), { env: tables, quiet: true });
+      await waitFor(`${FLOCI}/_floci/health`, 120);
+      step("sam deploy: a web function, a queue and a worker function");
+      await deploy(context, `*.lambda-url.us-east-1.localhost:4566`);
+      writeFileSync(stateFile(context), await address());
+    }
     // The first call starts a new function, which takes longer than the rest.
     await waitFor(`${site(context)}/sign-in`, 180);
   },
@@ -176,6 +198,7 @@ const target: Target = {
     step("waiting for the research, which takes a few minutes");
     const done = await finished(company, 360);
     expect(done?.status === "done", `the research finishes after the page has answered (status ${done?.status}, step "${done?.step}")`);
+    if (place().cloud) return;
     const queue = JSON.stringify({ QueueUrl: `${FLOCI}/000000000000/dw-research-dead`, AttributeNames: ["ApproximateNumberOfMessages"] });
     const dead = await aws("sqs", { target: "AmazonSQS.GetQueueAttributes", body: queue });
     expect(/"ApproximateNumberOfMessages"\s*:\s*"0"/.test(dead), "no message ended up in the dead letter queue");
@@ -186,7 +209,7 @@ const target: Target = {
     const url = new URL(site(context));
     const cookies = cookie.split("; ").map((pair) => {
       const at = pair.indexOf("=");
-      return { name: pair.slice(0, at), value: pair.slice(at + 1), domain: url.hostname, path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" };
+      return { name: pair.slice(0, at), value: pair.slice(at + 1), domain: url.hostname, path: "/", expires: -1, httpOnly: true, secure: url.protocol === "https:", sameSite: "Lax" };
     });
     writeFileSync(browserFile(context), JSON.stringify({ cookies, origins: [] }), { mode: 0o600 });
     return [{ name: "accounts", url: `${url.origin}/accounts`, signedIn: browserFile(context) }];
@@ -198,17 +221,22 @@ const target: Target = {
     await waitFor(url, 180);
     const coldStartMs = Date.now() - started;
     const found = await timings(url, 20);
+    const shared = { ...found, coldStartMs, imageSizeMb: await imageSizeMb(place().image) };
+    if (place().cloud) return { ...shared, notes: ["Times are for the sign-in page."] };
     return {
-      ...found,
-      coldStartMs,
+      ...shared,
       idleMemoryMb: await memoryMb("functions-queue"),
-      imageSizeMb: await imageSizeMb(IMAGE),
       notes: ["Times are for the sign-in page.", "Locally every call starts a new container, so each time includes a start.", "Memory is floci and the database. No function runs while idle."],
     };
   },
 
   async down(context) {
-    const started = await functions();
+    const { cloud, region, tools } = place();
+    if (cloud && existsSync(configFile(context))) {
+      step("sam delete: removing the stack from your account. Your database and registry stay");
+      await run(["sam", "delete", "--stack-name", STACK, "--region", region, "--no-prompts"], { env: tools, quiet: true, cwd: context.work });
+    }
+    const started = cloud ? [] : await functions();
     if (started.length) await run(["docker", "rm", "--force", "--volumes", ...started], { quiet: true });
     await run(compose(context, "--profile", "tools", "down", "--volumes", "--remove-orphans"), { quiet: true, allowFail: true });
     const images = (await output(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}", "--filter", `label=${LABEL}`])).split("\n").filter((name) => name && !name.includes("<none>"));

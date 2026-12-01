@@ -11,6 +11,15 @@ param vaultName string = 'dwazurevault'
 @description('The database server name must be unique across Azure.')
 param postgresName string = 'dwazurepg'
 
+@description('Your container registry in the same resource group. Empty on a laptop.')
+param registryName string = ''
+
+@description('Your own public address, so you can create the tables. Empty on a laptop.')
+param laptopAddress string = ''
+
+// The built in role that lets an identity pull images and nothing more.
+var imagePull = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
+
 // The built in role that lets an identity read secrets and nothing more.
 var secretsReader = '4633458b-17de-408a-b874-0445c86b69e6'
 
@@ -56,7 +65,7 @@ resource database 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-0
   name: 'dw'
 }
 
-// Lets apps inside Azure reach the database. Nothing outside Azure gets in.
+// Lets apps inside Azure reach the database.
 resource fromAzure 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = {
   parent: postgres
   name: 'azure-services'
@@ -67,6 +76,26 @@ resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
   name: '${name}-env'
   location: location
   properties: {}
+}
+
+resource fromYou 'Microsoft.DBforPostgreSQL/flexibleServers/firewallRules@2024-08-01' = if (!empty(laptopAddress)) {
+  parent: postgres
+  name: 'your-laptop'
+  properties: { startIpAddress: laptopAddress, endIpAddress: laptopAddress }
+}
+
+resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = if (!empty(registryName)) {
+  name: registryName
+}
+
+resource mayPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(registryName)) {
+  scope: registry
+  name: guid(resourceGroup().id, identity.id, imagePull)
+  properties: {
+    principalId: identity.properties.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', imagePull)
+  }
 }
 
 output databaseHost string = postgres.properties.fullyQualifiedDomainName

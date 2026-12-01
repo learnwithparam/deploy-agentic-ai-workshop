@@ -7,10 +7,10 @@
     "checked": "2026-12-01"
   },
   "paas": {
-    "provider": "Render",
-    "monthly": "about $13, plus database storage at $0.30 per GB",
-    "assumes": "one 512 MB web service and the smallest paid Postgres; model calls are billed apart",
-    "source": "https://render.com/pricing",
+    "provider": "Coolify on a netcup VPS 1000",
+    "monthly": "about €17 for the server; Coolify is free when you host it",
+    "assumes": "one server with 4 CPUs and 8 GB of memory with 19% VAT on a 12 month term; Coolify Cloud instead adds $5 a month for up to 2 servers; backups and model calls are billed apart",
+    "source": "https://coolify.io/pricing",
     "checked": "2026-12-01"
   },
   "vps": {

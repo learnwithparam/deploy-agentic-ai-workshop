@@ -74,6 +74,29 @@ bun run up kubernetes
 
 Passwords are made fresh on your laptop. They reach the cluster as one Kubernetes Secret.
 
+### Your own cluster
+
+The same command installs on a cluster you rent. Only your `.env` file changes.
+
+```bash
+DEPLOY_TO=cloud
+K8S_KUBECONFIG=/full/path/to/your/kubeconfig
+K8S_IMAGE_REPO=ghcr.io/yourname
+```
+
+Sign Docker in to your registry first. The cluster must be allowed to pull from it and must have a default storage class.
+
+Then run the same four commands as before. Everything goes into one namespace called `dw-kubernetes`. Nothing is opened to the internet. While a command runs, `kubectl` opens the app on your laptop. To look at the board afterwards, open the same doors yourself:
+
+```bash
+kubectl --namespace dw-kubernetes port-forward service/web 18790:9000
+kubectl --namespace dw-kubernetes port-forward service/keycloak 18190:8080
+```
+
+The `verify` command skips the rollout check there. The `down` command removes the namespace and keeps your cluster.
+
+We wrote this path and Helm accepts the chart. We never ran it on a rented cluster. A public address with its own certificate is not part of it.
+
 ## Prove it
 
 ```bash
@@ -114,7 +137,6 @@ KUBECONFIG=.dw/kubernetes/kubeconfig kubectl get pods
 - Databases inside the cluster need backups. Many teams rent a database instead.
 - A Kubernetes Secret is only encoded. Limit who may read it.
 - Traces are turned off in this step.
-- This step is not deployed to a rented cluster. A passing lint does not prove it runs there.
 
 ## Results
 

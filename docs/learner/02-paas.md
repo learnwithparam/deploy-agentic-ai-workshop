@@ -1,10 +1,10 @@
-# Step 2: one file that describes the whole platform
+# Step 2: your own platform, one file
 
 The app is a site assistant. It lists courses and answers questions about them from a database.
 
 ## Problem
 
-The app needs a web server and Postgres. On a managed platform you can click both together by hand. Nobody can repeat your clicks.
+The app needs a web server and Postgres. You can click both together in a dashboard. Nobody can repeat your clicks.
 
 The app also needs its database prepared before the first visitor. For example, a new database has no tables and no vector search. The server still starts, so the deploy looks fine. Every page then fails.
 
@@ -12,54 +12,57 @@ The app has a second surprise. It was only ever run on `localhost`. Its sign-in 
 
 ## What you build
 
-One `render.yaml` file that names:
+[Coolify](https://coolify.io) is a platform you can run on any Linux server. You build one `compose.yml` file for it that names:
 
-- the web service and how to build it.
+- the web service and its health check page.
 - the database.
-- every setting the app reads.
-- a release command that prepares the database before traffic arrives.
-- a health check page.
+- every setting the app reads, as a variable the platform keeps.
+- a release step that prepares the database before traffic arrives.
 
-Render calls this a Blueprint. On your laptop a small script turns the same file into a compose file.
+On your laptop Coolify runs inside an OrbStack Linux machine called `dw-paas`. It is the real platform, not a stand-in.
 
 ## How it works
 
 ```mermaid
 sequenceDiagram
     participant You
-    participant Platform
-    participant Release as Release command
+    participant Registry
+    participant Coolify
+    participant Release as Release step
     participant DB as Postgres
     participant Web
-    You->>Platform: render.yaml
-    Platform->>DB: create the database
-    Platform->>Platform: build the image
-    Platform->>Release: run it once, before any traffic
+    You->>Registry: push the image
+    You->>Coolify: compose file and variables
+    Coolify->>DB: start
+    Coolify->>Release: run it once, before any traffic
     Release->>DB: switch on pgvector, make tables, read the site
-    Release-->>Platform: done
-    Platform->>Web: start
-    Platform->>Web: health check
-    Web-->>Platform: 200, now send visitors
+    Release-->>Coolify: done
+    Coolify->>Web: start
+    Coolify->>Web: health check
+    Web-->>Coolify: 200, now send visitors
 ```
 
 Read these files in `targets/02-paas`:
 
-- `render.yaml` is the one source of truth.
-- `Dockerfile` builds the app at a pinned version.
-- `image/release.sh` is the release command.
+- `compose.yml` is what you hand to Coolify.
+- `target.ts` builds the image and drives the deploy.
+- `coolify.ts` holds the few API calls the deploy needs.
+- `server/install-coolify.sh` installs Coolify on a new server.
+- `image/release.sh` is the release step.
 - `image/public-url.ts` lets the sign-in use the real address.
-- `blueprint.ts` turns `render.yaml` into a compose file.
 
 ## Build it
 
-First the broken way. The web service starts with no release command.
+You need an OpenRouter key and an Anthropic key in your `.env` file. The first run installs Coolify, which takes about five minutes. It also needs about 3 GB of free memory in Docker.
+
+First the broken way. The web service starts with no release step.
 
 ```bash
 NAIVE=1 bun run up paas
 NAIVE=1 bun run verify paas
 ```
 
-The deploy itself succeeds. The check then gets status 500 from the courses page. The database is empty, so the app cannot read its own tables.
+The deploy itself goes through. The check then gets status 500 from the courses page. The database is empty, so the app cannot read its own tables.
 
 Take it down, then deploy the fixed way:
 
@@ -68,7 +71,25 @@ bun run down paas
 bun run up paas
 ```
 
-The first build takes a few minutes. The release command reads the public course pages into the database. This costs a very small amount at your embedding provider.
+The release step reads the public course pages into the database. This costs a very small amount at your embedding provider.
+
+### Your own platform
+
+The same files deploy to any Coolify you run, on any server. Only your `.env` file changes.
+
+```bash
+DEPLOY_TO=cloud
+COOLIFY_URL=https://coolify.example.com
+COOLIFY_TOKEN=your-api-token
+PAAS_IMAGE=ghcr.io/yourname/dw-site-assistant:1
+PAAS_SITE_URL=https://assistant.example.com
+```
+
+Make the token in the Coolify dashboard under its API settings. Sign Docker in to your registry first. Coolify must be able to pull from it. Set up the name and certificate for your site in Coolify.
+
+Then run the same four commands as before. We wrote this path and never ran it against a server on the internet.
+
+If you would rather rent a platform, `render.yaml` describes the same stack as a [Render Blueprint](https://render.com/docs/blueprint-spec). We do not run that file here.
 
 ## Prove it
 
@@ -76,30 +97,32 @@ The first build takes a few minutes. The release command reads the public course
 bun run verify paas
 ```
 
-It checks four things:
+It checks that:
 
 - the page lists courses from the database.
 - the page also loads under a public hostname.
 - the assistant takes a question.
 - a real model answers it.
 
-![The courses page served from your laptop](../shots/paas-courses.png)
+![The courses page served by your platform](../shots/paas-courses.png)
 
 [The whole run, recorded in a terminal](../casts/paas.cast). Play it with `asciinema play docs/casts/paas.cast`.
 
 ## Stuck points
 
 - `OPENROUTER_API_KEY` is missing: this app uses it to search by meaning. Run `bun run keys`.
-- Port 3102 is busy: stop whatever uses it. The sign-in only knows that port on your laptop.
+- Port 8000 or 3102 is busy: stop whatever uses it. The dashboard and the app need them.
 - The build stops on a type check: the pinned app version changed. Compare `apps.lock.json`.
+- The deploy waits and never finishes: Docker is short of memory. Stop other containers.
 
 ## Watch for
 
-- A release command must be safe to run twice. It runs on every deploy.
-- Render runs a release command only on paid plans.
+- A release step must be safe to run twice. It runs on every deploy.
 - A health check page should touch what can break. This one reads the database.
-- A setting marked `sync: false` is typed once in the dashboard. It never goes into git.
-- The assistant has a daily spending limit in `render.yaml`. Keep one on any public page that calls a model.
+- Keep passwords and keys as variables in the platform. They never go into git.
+- Coolify uses memory of its own. A small server spends part of it on the platform.
+- Nobody backs up this database yet. Turn backups on for a real server.
+- The assistant has a daily spending limit in `compose.yml`. Keep one on any public page that calls a model.
 
 ## Results
 
@@ -107,22 +130,13 @@ It checks four things:
 bun run measure paas
 ```
 
-The numbers go into [the results table](../results.md). They are from your laptop, not from Render.
+The numbers go into [the results table](../results.md). They are from your laptop, not from a rented server.
 
-You can also deploy for real. This costs money until you delete it.
-
-```bash
-DEPLOY_TO=cloud bun run up paas
-```
-
-The command prints the Blueprint link and the steps. When the site is live, check it with its address:
+Finish with:
 
 ```bash
-RENDER_URL=https://your-service.onrender.com DEPLOY_TO=cloud bun run verify paas
-DEPLOY_TO=cloud bun run down paas
+bun run down paas
 ```
-
-Finish with `bun run down paas` on your laptop.
 
 ## Next
 

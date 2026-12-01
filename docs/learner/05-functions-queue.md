@@ -67,6 +67,28 @@ Under the hood `up` builds the image and starts floci. Then it runs `sam deploy`
 
 SAM is one popular way to do this. AWS CDK and the Serverless Framework are two others. This course does not show them.
 
+### Your own AWS
+
+The same command deploys to your account. Only your `.env` file changes.
+
+```bash
+DEPLOY_TO=cloud
+AWS_REGION=us-east-1
+AWS_ECR_REPO=123456789012.dkr.ecr.us-east-1.amazonaws.com/dw-research
+AWS_DATABASE_URL=postgres://user:password@your-host:5432/dw
+```
+
+You need a Postgres database with `pgvector` that your functions can reach. Create the registry once and sign Docker in to it:
+
+```bash
+aws ecr create-repository --repository-name dw-research
+aws ecr get-login-password | docker login --username AWS --password-stdin 123456789012.dkr.ecr.us-east-1.amazonaws.com
+```
+
+Then run the same four commands as before. The `down` command removes the stack. Your database and registry stay.
+
+We wrote this path and `sam validate` accepts the template. We never ran it on AWS.
+
 ## Prove it
 
 ```bash
@@ -101,7 +123,6 @@ The research uses a real model and real web search. That costs real money, so th
 - AWS stops a worker that runs too long. Split long work into smaller messages.
 - `MaximumConcurrency` limits how many companies run at once. It also limits the bill.
 - The keys are plain function settings here. On AWS keep them in Secrets Manager.
-- This step is not deployed to AWS. The template passes `sam validate`, which does not prove it runs there.
 
 ## Results
 

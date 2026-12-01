@@ -31,7 +31,7 @@ spec:
   containers:
     - name: app
       image: {{ .Values.setup.image }}
-      imagePullPolicy: Never
+      imagePullPolicy: {{ .Values.pullPolicy }}
       command: [sleep, "900"]
       securityContext: { runAsUser: 0 }
       resources:

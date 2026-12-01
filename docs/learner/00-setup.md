@@ -7,7 +7,7 @@ Set aside a short sitting. You need a few free gigabytes of memory.
 | Tool | Why |
 | --- | --- |
 | Bun 1.4 | runs every command here |
-| OrbStack (or Docker) | runs containers and small Linux machines |
+| OrbStack | runs containers and the small Linux machines some steps need |
 | Terraform 1.17 | describes cloud things as code |
 | k3d 5.9 | a small Kubernetes cluster in containers |
 | Node 24 with npm | builds some of the apps |

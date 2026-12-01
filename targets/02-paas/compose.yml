@@ -1,0 +1,60 @@
+# What you hand to the platform. Coolify reads it, keeps the secrets and runs it.
+# Every ${NAME} is a variable stored in Coolify, never in this file.
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg17
+    labels: { dw.step: paas }
+    environment:
+      POSTGRES_USER: dw
+      POSTGRES_DB: dw
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U dw]
+      interval: 2s
+      retries: 30
+
+  # Prepares the database before the new version takes traffic.
+  release:
+    image: ${IMAGE}
+    labels: { dw.step: paas }
+    command: [sh, /app/release.sh]
+    restart: "no"
+    # It is meant to finish, so the platform must not read that as unhealthy.
+    exclude_from_hc: true
+    depends_on:
+      db: { condition: service_healthy }
+    environment: &app
+      DATABASE_URL: postgres://dw:${DB_PASSWORD}@db:5432/dw
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+      PUBLIC_URL: ${PUBLIC_URL}
+      MODEL: anthropic:claude-haiku-5-5
+      DECISION_MODEL: openai/gpt-6-luna-decisions
+      EMBEDDING_MODEL: openai/text-embedding-3-small
+      SITE_ASSISTANT_PER_MINUTE: "6"
+      SITE_ASSISTANT_DAILY_CAP_USD: "1"
+      SITE_ASSISTANT_IP_HEADER: cf-connecting-ip
+      # Traces are off in this step. The app asks for these values, so they point nowhere.
+      LANGFUSE_BASE_URL: http://127.0.0.1:9
+      LANGFUSE_PUBLIC_KEY: traces-off
+      LANGFUSE_SECRET_KEY: traces-off
+
+  web:
+    image: ${IMAGE}
+    labels: { dw.step: paas }
+    ports: ["${WEB_PORT}:10000"]
+    depends_on:
+      db: { condition: service_healthy }
+      release: { condition: service_completed_successfully }
+    environment: *app
+    # This page reads the database, so a broken database means a failed deploy, not a broken site.
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:10000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      retries: 30
+
+volumes:
+  data:
+    labels: { dw.step: paas }

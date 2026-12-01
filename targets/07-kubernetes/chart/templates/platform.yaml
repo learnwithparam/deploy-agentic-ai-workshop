@@ -105,9 +105,15 @@ kind: Service
 metadata:
   name: keycloak
 spec:
+  {{- if .Values.nodePorts }}
   type: NodePort
+  {{- end }}
   selector: { app: keycloak }
-  ports: [{ port: 8080, nodePort: 30190 }]
+  ports:
+    - port: 8080
+      {{- if .Values.nodePorts }}
+      nodePort: 30190
+      {{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment

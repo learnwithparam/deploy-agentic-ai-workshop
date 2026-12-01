@@ -60,7 +60,7 @@ spec:
       containers:
         - name: app
           image: {{ $.Values.apps.image }}
-          imagePullPolicy: Never
+          imagePullPolicy: {{ $.Values.pullPolicy }}
           command: [node_modules/.bin/tsx, {{ $one.file }}]
           envFrom:
             - secretRef: { name: settings }
@@ -108,13 +108,13 @@ kind: Service
 metadata:
   name: {{ $one.name }}
 spec:
-  {{- if $one.nodePort }}
+  {{- if and $one.nodePort $.Values.nodePorts }}
   type: NodePort
   {{- end }}
   selector: { app: {{ $one.name }} }
   ports:
     - port: 9000
-      {{- if $one.nodePort }}
+      {{- if and $one.nodePort $.Values.nodePorts }}
       nodePort: {{ $one.nodePort }}
       {{- end }}
 {{- end }}

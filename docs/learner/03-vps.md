@@ -65,6 +65,23 @@ bun run up vps
 
 The first run takes about ten minutes. It creates the server, installs Docker and builds the app there.
 
+### Your own server
+
+The same files deploy to any Linux server you can reach over SSH as `root`. Only your `.env` file changes.
+
+```bash
+DEPLOY_TO=cloud
+VPS_HOST=root@203.0.113.10
+VPS_SITE=https://desk.example.com
+VPS_TLS=
+```
+
+Point the name at the server first. Leave `VPS_TLS` empty and Caddy gets a real certificate. You can write `tls you@example.com` to give it your address.
+
+Then run the same four commands as before. `verify` does not reboot your server unless you set `VPS_REBOOT=yes`. If the closed-port check looks at the wrong address, set `VPS_ADDRESS`.
+
+`down` removes the app, its data and the folder `/opt/dw`. The server itself stays. We wrote this path and never ran it against a rented server.
+
 ## Prove it
 
 ```bash

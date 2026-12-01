@@ -69,6 +69,32 @@ Under the hood `up` builds the image and starts floci-az. It deploys `infra.bice
 
 Next it creates the tables from a one-off container. On Azure a Container Apps job does this. Last it deploys `app.bicep`.
 
+### Your own Azure
+
+The same command deploys to your account. Only your `.env` file changes.
+
+```bash
+DEPLOY_TO=cloud
+AZURE_RESOURCE_GROUP=dw
+AZURE_LOCATION=eastus
+AZURE_VAULT=yourname-dw-vault
+AZURE_POSTGRES=yourname-dw-pg
+AZURE_REGISTRY=yournameregistry
+AZURE_MY_IP=203.0.113.7
+```
+
+The last value is your own public address. It lets your laptop create the tables. First sign in and make the group and the registry once:
+
+```bash
+az login
+az group create --name dw --location eastus
+az acr create --resource-group dw --name yournameregistry --sku Basic
+```
+
+Your account also needs the Key Vault Secrets Officer role on the group so it can write secrets. Then run the same four commands as before. The `down` command keeps your group and registry.
+
+We wrote this path and the Bicep files build and lint. We never ran it on Azure.
+
 ## Prove it
 
 ```bash
@@ -104,7 +130,6 @@ The first run sends the firm's sample requests to a real model. That takes a few
 - A new secret value does not reach a running copy at once. Ship a new revision to pick it up.
 - One copy is always on here. Work that runs after an answer would stop if the app scaled to zero.
 - floci-az does not check who may read the vault. The role in `infra.bicep` is not proven here.
-- This step is not deployed to Azure. The Bicep files build and lint, which does not prove they run there.
 
 ## Results
 

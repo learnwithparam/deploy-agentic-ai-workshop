@@ -34,7 +34,8 @@ flowchart LR
 Read these files in `targets/04-serverless-container`:
 
 - `infra/main.tf` describes everything, once.
-- `infra/local.tfvars` and `infra/cloud.tfvars` hold the only values that change.
+- `infra/local.tfvars` holds the values for your laptop.
+- `place.ts` is the only code that knows your laptop from your cloud.
 - `stored.py` gives the app a Firestore session store. The app itself is not edited.
 - `Dockerfile` adds that file to the app's image.
 
@@ -73,6 +74,31 @@ gcloud run deploy dw-expense-agent \
 
 We do not run this command in the lesson. One command is quick. A file in Git is what lets you repeat it.
 
+### Your own Google Cloud
+
+The same command deploys to your project. Only your `.env` file changes.
+
+```bash
+DEPLOY_TO=cloud
+GCP_PROJECT=my-project
+GCP_REGION=us-east1
+GCP_IMAGE_REPO=us-east1-docker.pkg.dev/my-project/dw
+```
+
+First do these once:
+
+```bash
+gcloud auth login
+gcloud auth application-default login
+gcloud services enable run.googleapis.com pubsub.googleapis.com firestore.googleapis.com secretmanager.googleapis.com artifactregistry.googleapis.com cloudresourcemanager.googleapis.com
+gcloud artifacts repositories create dw --repository-format=docker --location=us-east1
+gcloud auth configure-docker us-east1-docker.pkg.dev
+```
+
+Then run the same four commands as before. Both services stay private, so the checks call them as you.
+
+We wrote this path and Terraform accepts it. We never ran it on Google Cloud.
+
 ## Prove it
 
 ```bash
@@ -103,7 +129,6 @@ It checks that:
 - Pub/Sub may deliver a message twice. This app remembers handled messages in memory only.
 - The app reads its trigger token from the address. Addresses end up in request logs.
 - On Google Cloud keep both services private. `main.tf` gives the page and Pub/Sub their own accounts.
-- The cloud side is checked by `terraform validate` only. We did not deploy it to Google Cloud.
 
 ## Results
 

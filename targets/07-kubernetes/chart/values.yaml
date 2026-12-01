@@ -13,6 +13,10 @@ platform:
   openfga: openfga/openfga:v1.22.1
   minio: cgr.dev/chainguard/minio@sha256:f6243be11aaaa2fe654d260558e2b3fcef50135e78a3abfd0db802b13444f059
 sidecar: caddy:2.10.2
+# A laptop cluster has the images loaded into it. Your own cluster pulls them from your registry.
+pullPolicy: Never
+# A laptop cluster opens these ports. On your own cluster, kubectl opens them for you instead.
+nodePorts: true
 # The script that makes one database for each service. It comes from the app: --set-file.
 databasesScript: ""
 # The ports a browser uses. Kubernetes sends each one to a node port: 30000 plus the last three digits.

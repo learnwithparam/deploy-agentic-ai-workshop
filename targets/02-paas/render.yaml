@@ -1,5 +1,5 @@
-# A Render Blueprint: the web service and its database in one file.
-# On your laptop the same file is turned into a compose file, so there is one source of truth.
+# The same stack as a Render Blueprint, if you would rather rent the platform. This file is not run here.
+# compose.test.ts keeps its settings the same as compose.yml.
 services:
   - type: web
     name: dw-site-assistant

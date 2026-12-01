@@ -1,5 +1,5 @@
 # One description for both places. local.tfvars points it at floci on your laptop.
-# cloud.tfvars points it at Google Cloud. Only the values differ.
+# For Google Cloud the values come from your settings. Only the values differ.
 
 terraform {
   required_version = ">= 1.9"
@@ -229,6 +229,23 @@ resource "google_cloud_run_v2_service_iam_member" "page" {
   location = var.region
   role     = "roles/run.invoker"
   member   = "serviceAccount:${google_service_account.page[0].email}"
+}
+
+# On Google Cloud, Pub/Sub moves a failed message with its own account, which needs both rights.
+data "google_project" "this" { count = local.local_run ? 0 : 1 }
+
+resource "google_pubsub_topic_iam_member" "dead_letter" {
+  count  = local.local_run ? 0 : 1
+  topic  = google_pubsub_topic.dead_letter.id
+  role   = "roles/pubsub.publisher"
+  member = "serviceAccount:service-${data.google_project.this[0].number}@gcp-sa-pubsub.iam.gserviceaccount.com"
+}
+
+resource "google_pubsub_subscription_iam_member" "dead_letter" {
+  count        = local.local_run ? 0 : 1
+  subscription = google_pubsub_subscription.push.id
+  role         = "roles/pubsub.subscriber"
+  member       = "serviceAccount:service-${data.google_project.this[0].number}@gcp-sa-pubsub.iam.gserviceaccount.com"
 }
 
 resource "google_pubsub_subscription" "push" {

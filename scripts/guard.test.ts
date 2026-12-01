@@ -1,16 +1,21 @@
 import { expect, test } from "bun:test";
-import { headroomProblem, leftovers, type Resources } from "./guard.ts";
+import { availableBytes, headroomProblem, leftovers, type Resources } from "./guard.ts";
 
 const GIGABYTE = 1024 ** 3;
 const nothing: Resources = { containers: [], volumes: [], networks: [], images: [], machines: [], clusters: [] };
 
 test("refuses to start with little free memory", () => {
-  expect(headroomProblem({ freeBytes: 2 * GIGABYTE, swapFreeBytes: 4 * GIGABYTE })).toContain("2.0 GB");
+  expect(headroomProblem({ freeBytes: 2 * GIGABYTE, swapFreeBytes: 4 * GIGABYTE, dockerFreeBytes: null })).toContain("2.0 GB");
 });
 
 test("refuses full swap only when memory is tight too", () => {
-  expect(headroomProblem({ freeBytes: 4 * GIGABYTE, swapFreeBytes: 0 })).toContain("swap");
-  expect(headroomProblem({ freeBytes: 8 * GIGABYTE, swapFreeBytes: 0 })).toBeUndefined();
+  expect(headroomProblem({ freeBytes: 4 * GIGABYTE, swapFreeBytes: 0, dockerFreeBytes: null })).toContain("swap");
+  expect(headroomProblem({ freeBytes: 8 * GIGABYTE, swapFreeBytes: 0, dockerFreeBytes: null })).toBeUndefined();
+});
+
+test("refuses when Docker's own machine is short, even if your laptop is not", () => {
+  const meminfo = "MemTotal:        8196600 kB\nMemAvailable:    1730932 kB\n";
+  expect(headroomProblem({ freeBytes: 8 * GIGABYTE, swapFreeBytes: 4 * GIGABYTE, dockerFreeBytes: availableBytes(meminfo) })).toContain("Docker has only 1.7 GB");
 });
 
 test("a new container or a labelled volume is a leftover", () => {

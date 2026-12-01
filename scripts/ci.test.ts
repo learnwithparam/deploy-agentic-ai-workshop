@@ -12,9 +12,9 @@ test("pull requests and your own push run the gate", () => {
   expect(read(".githooks/pre-push")).toContain("bun run check");
 });
 
-test("the nightly run walks every step except the one that needs a Mac", () => {
+test("the nightly run walks every step except the ones that need a Mac", () => {
   const nightly = Bun.YAML.parse(read(".github/workflows/e2e.yml")) as { jobs: { steps: { strategy: { matrix: { step: string[] } } } } };
-  expect(nightly.jobs.steps.strategy.matrix.step).toEqual(STEPS.filter((step) => step !== "vps"));
+  expect(nightly.jobs.steps.strategy.matrix.step).toEqual(STEPS.filter((step) => step !== "vps" && step !== "paas"));
 });
 
 test("every action from outside is pinned to one commit", () => {
