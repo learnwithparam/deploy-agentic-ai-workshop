@@ -1,45 +1,34 @@
 {
-  "name": "agentic-deployment",
+  "name": "deploy-agentic-ai-workshop",
   "private": true,
   "type": "module",
-  "packageManager": "bun@1.4.4",
   "scripts": {
-    "check": "bun scripts/readable.ts && bun scripts/plain-english.ts && bun scripts/check.ts && bun scripts/verify.ts --all && bun checks/assignment.ts --prove && bun scripts/text-audit.ts && bun test scripts/prose.test.ts && bun test scripts/dates.test.ts && bun scripts/capstone.ts && bun test scripts/shape.test.ts && bun scripts/picks.ts && bun scripts/ladder.ts && bun test scripts/workfiles.test.ts scripts/picks.test.ts scripts/ladder.test.ts scripts/changed.test.ts && bun scripts/learner-clarity.mjs",
-    "readable": "bun scripts/readable.ts",
-    "format": "biome check --write .",
-    "text-audit": "bun scripts/text-audit.ts",
-    "verify": "bun scripts/verify.ts",
-    "plain-english": "bun scripts/plain-english.ts",
-    "setup": "bun world/cli/setup.ts",
-    "world": "bun world/cli/world.ts",
-    "up": "bun world/cli/up.ts",
-    "down": "bun world/cli/down.ts",
-    "run-application": "bun world/cli/run-application.ts",
-    "chaos": "bun world/cli/chaos.ts",
-    "models": "bun world/cli/models.ts",
-    "shots": "bun world/cli/shots.ts",
-    "assignment": "bun checks/assignment.ts",
-    "check:changed": "bun scripts/changed.ts",
-    "picks": "bun scripts/picks.ts",
-    "ladder": "bun scripts/ladder.ts"
-  },
-  "dependencies": {
-    "@ai-sdk/anthropic": "4.0.103",
-    "@ai-sdk/openai": "4.0.116",
-    "@openrouter/ai-sdk-provider": "3.1.0",
-    "ai": "7.0.171",
-    "jose": "6.2.17",
-    "openid-client": "6.8.9",
-    "zod": "4.6.7"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.5",
-    "@playwright/test": "1.65.0",
-    "@types/bun": "1.4.4",
-    "playwright": "1.65.0"
+    "doctor": "bun scripts/dw.ts doctor",
+    "fetch": "bun scripts/dw.ts fetch",
+    "keys": "bun scripts/keys.ts",
+    "up": "bun scripts/dw.ts up",
+    "verify": "bun scripts/dw.ts verify",
+    "measure": "bun scripts/dw.ts measure",
+    "down": "bun scripts/dw.ts down",
+    "clean": "bun scripts/dw.ts clean",
+    "results": "bun scripts/results.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "bun run typecheck && bun test ./scripts ./targets && bun scripts/check-repo.ts && bun scripts/readable.ts && bun scripts/plain-english.ts README.md docs/learner/*.md && bun scripts/lessons.ts && bun scripts/terraform.ts && bun scripts/results.ts --check",
+    "walk": "bun scripts/walk.ts",
+    "record": "bun scripts/record.ts"
   },
   "plainEnglish": {
-    "grade": 6
+    "grade": 7,
+    "longest": 22,
+    "average": 14
   },
-  "capstone": true
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2",
+    "wrangler": "4.169.1"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.13.0"
+  }
 }

@@ -1,0 +1,5 @@
+{
+  "teammates": { "repo": "https://github.com/learnwithparam/agentic-ai-teammates.git", "sha": "ea350018914a734c6fd3a0b118f37d3635b76f61" },
+  "buildcamp": { "repo": "https://github.com/learnwithparam/agentic-ai-buildcamp.git", "sha": "72b9246efcc5b5b599747dccde19c34e2522cdce" },
+  "bootcamp": { "repo": "https://github.com/learnwithparam/ai-bootcamp.git", "sha": "bebf23778dd6767edd1a44545c4f8e8efc6a4352" }
+}

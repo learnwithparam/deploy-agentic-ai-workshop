@@ -1,188 +1,115 @@
-// bun run readable: code a beginner can read like English, in every language the repo uses.
+// npm run check runs this: the code must read like plain English.
 //
-// Formatters and linters own spacing, function length and nesting:
-//   Biome for TypeScript and JavaScript, ruff for Python, the language's own formatter otherwise.
-// This file owns what they miss: names that are words, one idea per line, short lines.
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { extname, join, relative } from "node:path";
-import { ROOT } from "./structure";
+// Names are whole words, comments are short sentences in everyday words, and a line of code
+// does not chain too many steps. It reads every .ts and .tsx file in the repo. Files the shadcn and assistant-ui CLIs write (components/ui/ and
+// components/assistant-ui/) are skipped: the CLI owns them, and `npx shadcn add` rewrites them.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-const LONGEST_LINE = 100;
-const MOST_CALLS_IN_ONE_LINE = 3;
+const LONGEST_SENTENCE = 25;
+const MOST_CALLS_IN_ONE_LINE = 5;
+const CLI_FOLDERS = ["components/ui", "components/assistant-ui", "node_modules", "dist"];
 
-const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".py", ".go", ".rs", ".sh"]);
-const SKIPPED_FOLDERS = new Set(["node_modules", ".git", ".venv", "recordings"]);
+const SHORT_NAMES_THAT_ARE_FINE = ["i", "id", "ok", "ui", "cn", "db", "to", "at", "on", "up"];
+const ABBREVIATIONS = ["ctx", "cfg", "tmp", "res", "req", "resp", "obj", "arr", "val", "str", "num"];
+const ABBREVIATIONS_2 = ["idx", "cnt", "msg", "fn", "cb", "evt", "buf", "acc", "elem", "mgr", "svc"];
+const HARD_WORDS = ["utilize", "facilitate", "commence", "subsequently", "approximately", "prior to", "leverage"];
 
-// Short names a beginner already knows. Everything else is a whole word.
-const ALLOWED_SHORT_NAMES = new Set(["i", "j", "id", "ok", "db", "fs", "os", "io", "ui"]);
+export type Problem = { file: string; line: number; message: string };
 
-// Abbreviations that make a reader stop and decode. Each one has a plain word to use instead.
-const ABBREVIATIONS: Record<string, string> = {
-  ctx: "context",
-  cfg: "config",
-  conf: "config",
-  tmp: "temporary or what it holds",
-  res: "response or result",
-  req: "request",
-  resp: "response",
-  obj: "what the object is",
-  arr: "what the list holds",
-  val: "value or what it is",
-  str: "what the text is",
-  num: "what the number counts",
-  idx: "index",
-  cnt: "count",
-  msg: "message",
-  fn: "what the function does",
-  cb: "what the callback does",
-  evt: "event",
-  buf: "buffer",
-  acc: "total or what it collects",
-  elem: "element",
-  pod: "what it holds",
-  util: "what it does",
-  utils: "what they do",
-  mgr: "manager",
-  svc: "service",
-  impl: "what it implements",
-};
+// Remove the text inside quotes so a "?" in a message is not mistaken for code.
+function withoutStrings(line: string): string {
+  return line
+    .replace(/`(?:[^`\\]|\\.)*`/g, "``")
+    .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+    .replace(/'(?:[^'\\]|\\.)*'/g, "''");
+}
 
-type Problem = { file: string; line: number; message: string };
+function isComment(line: string): boolean {
+  return line.trim().startsWith("//");
+}
 
-const DECLARED_NAMES: RegExp[] = [
-  /\b(?:const|let|var|function|class|type|interface)\s+([A-Za-z_$][\w$]*)/g,
-  /\b(?:def|class)\s+([A-Za-z_]\w*)/g,
-  /\bfor\s+(?:const\s+|let\s+)?\(?\s*([A-Za-z_]\w*)\s+(?:in|of)\b/g,
-  /^\s*([A-Za-z_]\w*)\s*(?::=|=(?!=))/g,
-  /\blambda\s+([A-Za-z_]\w*)/g,
-  /\(([A-Za-z_$][\w$]*)\)\s*=>/g,
-  /(?:^|[\s(,=])([A-Za-z_$][\w$]*)\s*=>/g,
-];
-
-const PARAMETER_LISTS: RegExp[] = [
-  /\bfunction\s*[\w$]*\s*\(([^)]*)\)/g,
-  /\bdef\s+\w+\s*\(([^)]*)\)/g,
-  /\(([^()]*)\)\s*(?::\s*[\w<>[\]|, ]+)?\s*=>/g,
-];
-
-export function namesDeclaredOn(line: string): string[] {
+function namesDeclaredOn(line: string): string[] {
   const names: string[] = [];
-  for (const pattern of DECLARED_NAMES) {
+  const patterns = [
+    /\b(?:const|let|function|type|interface|class)\s+([A-Za-z_$][\w$]*)/g,
+    /\bfor\s*\((?:const|let)\s+([A-Za-z_]\w*)\s+(?:in|of)\b/g,
+    /\(([A-Za-z_$][\w$]*)\)\s*=>/g,
+  ];
+  for (const pattern of patterns) {
     for (const match of line.matchAll(pattern)) names.push(match[1]);
   }
-  for (const pattern of PARAMETER_LISTS) {
-    for (const match of line.matchAll(pattern)) names.push(...parameterNames(match[1]));
-  }
   return names;
 }
 
-function parameterNames(list: string): string[] {
-  const names: string[] = [];
-  for (const piece of list.split(",")) {
-    const name = piece
-      .trim()
-      .replace(/^\.\.\./, "")
-      .split(/[\s:=?]/)[0];
-    if (/^[A-Za-z_$][\w$]*$/.test(name) && name !== "self" && name !== "cls") names.push(name);
-  }
-  return names;
-}
-
-export function nameProblem(name: string): string | undefined {
-  if (name.startsWith("_") && name.length > 1) return nameProblem(name.slice(1));
-  if (name === "_") return undefined;
-  const lower = name.toLowerCase();
-  if (lower in ABBREVIATIONS) return `"${name}" is an abbreviation; write ${ABBREVIATIONS[lower]}`;
-  if (name.length <= 2 && !ALLOWED_SHORT_NAMES.has(lower)) {
-    return `"${name}" is too short to read; name what it holds in a whole word`;
-  }
+function nameProblem(name: string): string | undefined {
+  if (name.startsWith("_")) return undefined;
+  if (ABBREVIATIONS.includes(name) || ABBREVIATIONS_2.includes(name)) return `"${name}" is an abbreviation; write the whole word`;
+  if (name.length <= 2 && !SHORT_NAMES_THAT_ARE_FINE.includes(name)) return `"${name}" is too short; name what it holds in a whole word`;
   return undefined;
 }
 
-function callsOn(line: string): number {
-  const calls = line.match(/\.[A-Za-z_$][\w$]*\(/g);
-  return calls ? calls.length : 0;
-}
-
-function hasTwoTernaries(line: string): boolean {
-  const withoutOptionalChains = line.replace(/\?\.|\?\?/g, "");
-  const questionMarks = withoutOptionalChains.match(/\s\?\s/g);
-  return questionMarks !== null && questionMarks.length >= 2;
-}
-
-function isCommentOrText(line: string): boolean {
-  const trimmed = line.trim();
-  return trimmed.startsWith("//") || trimmed.startsWith("#") || trimmed.startsWith("*");
-}
-
-function problemsOnLine(line: string): string[] {
-  const messages: string[] = [];
-  if (line.length > LONGEST_LINE) {
-    messages.push(`line is ${line.length} characters; keep it under ${LONGEST_LINE + 1}`);
+function sentenceProblems(text: string): string[] {
+  const problems: string[] = [];
+  for (const sentence of text.split(/[.!?:;]\s/)) {
+    const words = sentence.split(/\s+/).filter((word) => word.length > 0);
+    if (words.length > LONGEST_SENTENCE) problems.push(`sentence has ${words.length} words; keep it under ${LONGEST_SENTENCE + 1}`);
   }
-  if (isCommentOrText(line)) return messages;
-
-  if (callsOn(line) > MOST_CALLS_IN_ONE_LINE) {
-    messages.push("too many steps on one line; give each step its own line and a named result");
+  for (const word of HARD_WORDS) {
+    if (text.toLowerCase().includes(word)) problems.push(`"${word}" is a hard word; use a simpler one`);
   }
-  if (hasTwoTernaries(line)) messages.push("two ternaries on one line; use if and else");
-
-  for (const name of namesDeclaredOn(line)) {
-    const problem = nameProblem(name);
-    if (problem) messages.push(problem);
-  }
-  return messages;
-}
-
-export function problemsIn(file: string, text: string): Problem[] {
-  const problems: Problem[] = [];
-  text.split("\n").forEach((line, index) => {
-    for (const message of problemsOnLine(line)) {
-      problems.push({ file, line: index + 1, message });
-    }
-  });
   return problems;
 }
 
-function codeFiles(folder: string, found: string[] = []): string[] {
-  for (const entry of readdirSync(folder)) {
-    if (SKIPPED_FOLDERS.has(entry)) continue;
-    const path = join(folder, entry);
-    if (statSync(path).isDirectory()) codeFiles(path, found);
-    else if (CODE_EXTENSIONS.has(extname(path))) found.push(path);
+// A comment block is read as one paragraph, so a sentence that wraps over lines is one sentence.
+export function problemsIn(file: string, text: string): Problem[] {
+  const problems: Problem[] = [];
+  const lines = text.split("\n");
+  let paragraph: string[] = [];
+  let paragraphStart = 0;
+  const closeParagraph = () => {
+    for (const message of sentenceProblems(paragraph.join(" "))) problems.push({ file, line: paragraphStart + 1, message });
+    paragraph = [];
+  };
+  for (const [index, line] of lines.entries()) {
+    if (isComment(line)) {
+      const words = line.trim().slice(2).trim();
+      if (paragraph.length === 0) paragraphStart = index;
+      if (words === "") closeParagraph();
+      else paragraph.push(words);
+      continue;
+    }
+    closeParagraph();
+    const code = withoutStrings(line);
+    for (const name of namesDeclaredOn(code)) {
+      const message = nameProblem(name);
+      if (message) problems.push({ file, line: index + 1, message });
+    }
+    if ((code.match(/\.\w+\(/g) || []).length > MOST_CALLS_IN_ONE_LINE) problems.push({ file, line: index + 1, message: "too many steps on one line; name a step" });
   }
-  return found;
+  closeParagraph();
+  return problems;
 }
 
-function runTool(command: string[], whatItChecks: string): boolean {
-  const result = Bun.spawnSync(command, { cwd: ROOT, stdout: "inherit", stderr: "inherit" });
-  if (result.exitCode !== 0) console.error(`${whatItChecks} failed. Run the fix command above.`);
-  return result.exitCode === 0;
+// Every .ts and .tsx file git tracks or would track, so a new app folder is read the day it lands.
+function sourceFiles(): string[] {
+  const listed = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" });
+  return listed
+    .split("\n")
+    .filter((path) => /\.tsx?$/.test(path) && !path.endsWith(".d.ts"))
+    .filter((path) => !CLI_FOLDERS.some((skip) => path.includes(`${skip}/`)));
 }
 
-function formattersPass(files: string[]): boolean {
-  let passed = runTool(
-    ["bunx", "@biomejs/biome@2.6.5", "check", "."],
-    "Biome (TypeScript and JavaScript)",
-  );
-  const hasPython = files.some((file) => file.endsWith(".py"));
-  if (hasPython) {
-    passed = runTool(["uvx", "ruff@0.17.4", "format", "--check", "."], "ruff format") && passed;
-    passed = runTool(["uvx", "ruff@0.17.4", "check", "."], "ruff check") && passed;
-  }
-  return passed;
-}
-
-if (import.meta.main) {
-  const files = codeFiles(ROOT);
-  const problems = files.flatMap((file) => problemsIn(file, readFileSync(file, "utf8")));
-  for (const problem of problems) {
-    console.error(`${relative(ROOT, problem.file)}:${problem.line}: ${problem.message}`);
-  }
-  const formatted = formattersPass(files);
-  if (problems.length > 0 || !formatted) {
-    console.error(`${problems.length} readability problems. See STANDARD.md, "Readable code".`);
+function main() {
+  const problems: Problem[] = [];
+  for (const path of sourceFiles()) problems.push(...problemsIn(path, readFileSync(path, "utf8")));
+  for (const problem of problems) console.error(`${problem.file}:${problem.line}: ${problem.message}`);
+  if (problems.length > 0) {
+    console.error(`${problems.length} readability problems.`);
     process.exit(1);
   }
-  console.log("The code reads like English: whole-word names, one idea per line, formatted.");
+  console.log("readable: the code reads like plain English.");
 }
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

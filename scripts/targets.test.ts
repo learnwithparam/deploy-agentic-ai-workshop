@@ -1,0 +1,39 @@
+// Every deployment step keeps the same promises.
+import { expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { loadTarget } from "./dw.ts";
+import { ROOT } from "./env.ts";
+import { FOLDERS, type StepName, STEPS } from "./target.ts";
+
+const built = STEPS.filter((step) => existsSync(join(ROOT, "targets", FOLDERS[step])));
+
+test("every folder in targets is a known step", () => {
+  const known = Object.values(FOLDERS);
+  expect(readdirSync(join(ROOT, "targets")).filter((folder) => !known.includes(folder))).toEqual([]);
+});
+
+test.each(built)("%s can go up, be checked, be measured and come down", async (step: StepName) => {
+  const target = await loadTarget(step);
+  expect(target.name).toBe(step);
+  expect(target.folder).toBe(FOLDERS[step]);
+  for (const action of [target.up, target.verify, target.measure, target.down]) expect(typeof action).toBe("function");
+});
+
+type Service = { labels?: Record<string, string>; build?: { labels?: Record<string, string> } | string };
+type Compose = { services?: Record<string, Service>; volumes?: Record<string, { labels?: Record<string, string> } | null>; networks?: Record<string, { labels?: Record<string, string> } | null> };
+
+test.each(built)("%s labels all it creates, so the guard can find it", (step: StepName) => {
+  const folder = join(ROOT, "targets", FOLDERS[step]);
+  const files = (readdirSync(folder, { recursive: true }) as string[]).filter((file) => /compose[\w.-]*\.ya?ml$/.test(file));
+  for (const file of files) {
+    const compose = Bun.YAML.parse(readFileSync(join(folder, file), "utf8")) as Compose;
+    for (const [name, service] of Object.entries(compose.services ?? {})) {
+      expect(service.labels?.["dw.step"], `${file}: service ${name}`).toBe(step);
+      if (service.build) expect(typeof service.build === "object" && service.build.labels?.["dw.step"], `${file}: image of ${name}`).toBe(step);
+    }
+    for (const [kind, entries] of Object.entries({ volume: compose.volumes ?? {}, network: compose.networks ?? {} })) {
+      for (const [name, entry] of Object.entries(entries)) expect(entry?.labels?.["dw.step"], `${file}: ${kind} ${name}`).toBe(step);
+    }
+  }
+});

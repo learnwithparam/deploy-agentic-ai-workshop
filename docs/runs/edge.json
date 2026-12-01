@@ -1,0 +1,15 @@
+{
+  "step": "edge",
+  "where": "local",
+  "machine": "darwin/arm64",
+  "p50Ms": 14.6,
+  "p95Ms": 28.2,
+  "coldStartMs": 2415,
+  "idleMemoryMb": 611,
+  "notes": [
+    "Times are for today.json, read from storage.",
+    "Built page entry: 663 bytes.",
+    "Start time and memory are for the local dev server, not Cloudflare."
+  ],
+  "deploySeconds": 6
+}

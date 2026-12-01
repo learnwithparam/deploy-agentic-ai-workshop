@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "types": ["bun", "@cloudflare/workers-types"]
+  },
+  "include": ["scripts", "targets"],
+  "exclude": ["**/overlay/**", "**/node_modules"]
+}

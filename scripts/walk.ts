@@ -1,0 +1,63 @@
+// bun run walk <step>. The whole lesson in one go: the broken way first, then the fixed way.
+// It fails if the broken way passes, so a check that stops catching anything is noticed.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { loadTarget } from "./dw.ts";
+import { ROOT } from "./env.ts";
+import { bold, output, passed, red, run, yellow } from "./shell.ts";
+import { type StepName, STEPS } from "./target.ts";
+
+async function runStep(command: string, step: StepName, naive = false): Promise<boolean> {
+  console.log(`\n${bold(yellow("$"))} ${bold(`${naive ? "NAIVE=1 " : ""}bun run ${command} ${step}`)}`);
+  const child = Bun.spawn(["bun", "scripts/dw.ts", command, step], {
+    cwd: ROOT,
+    env: { ...process.env, NAIVE: naive ? "1" : "" },
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  return (await child.exited) === 0;
+}
+
+async function must(command: string, step: StepName) {
+  if (!(await runStep(command, step))) throw new Error(`"${command} ${step}" failed.`);
+}
+
+async function screenshots(step: StepName) {
+  const target = await loadTarget(step);
+  if (!target.shots) return;
+  const dir = join(ROOT, "docs", "shots");
+  mkdirSync(dir, { recursive: true });
+  const shots = await target.shots({ where: "local", naive: false, dir: join(ROOT, "targets", target.folder), work: join(ROOT, ".dw", target.name) });
+  for (const shot of shots) {
+    await output(["playwright-cli", "open", shot.url]);
+    await output(["playwright-cli", "resize", "1100", "760"]);
+    await Bun.sleep(2500);
+    await run(["playwright-cli", "screenshot", `--filename=${join(dir, `${step}-${shot.name}.png`)}`], { quiet: true });
+    await output(["playwright-cli", "close"]);
+  }
+}
+
+async function walk(step: StepName) {
+  try {
+    const naiveUp = await runStep("up", step, true);
+    if (naiveUp && (await runStep("verify", step, true))) throw new Error(`The broken way passed verify. The check no longer catches the failure in "${step}".`);
+    await must("down", step);
+    await must("up", step);
+    await must("verify", step);
+    if (process.env.SHOTS === "1") await screenshots(step);
+    await must("measure", step);
+  } finally {
+    await must("down", step);
+  }
+  passed(`${step}: the broken way fails, the fixed way passes, and your laptop is clean`);
+}
+
+const step = process.argv[2] as StepName;
+if (!STEPS.includes(step)) {
+  console.error(red(`Name one step: ${STEPS.join(", ")}.`));
+  process.exit(1);
+}
+await walk(step).catch((error) => {
+  console.error(red(error.message));
+  process.exit(1);
+});

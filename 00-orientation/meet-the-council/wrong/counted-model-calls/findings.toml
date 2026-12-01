@@ -1,6 +1,0 @@
-# Counted the chat spans (model calls) instead of the execute_tool spans.
-status = "invalid_missing_items"
-missing = ["fee"]
-fee_owed_gbp = 578
-run_cost_usd = 0.0141
-tool_calls = 6

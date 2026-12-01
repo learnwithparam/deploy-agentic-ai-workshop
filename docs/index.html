@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare the deployment styles</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:0 auto;padding:1.5rem;color:#1b1b1f;background:#fff}
+  .row{display:grid;grid-template-columns:12rem 1fr 5rem;gap:.75rem;align-items:center;margin:.25rem 0}
+  i{display:block;height:1rem;background:#3b5bdb;border-radius:3px}
+  b{text-align:right}
+  table{border-collapse:collapse;width:100%}
+  th,td{border:1px solid #ccc;padding:.4rem;text-align:left;vertical-align:top}
+  @media (prefers-color-scheme:dark){body{color:#eee;background:#151518}i{background:#91a7ff}a{color:#91a7ff}}
+</style>
+<h1>Compare the deployment styles</h1>
+<p>Measured on emulators on one laptop. Shorter bars are lower numbers.</p>
+<section><h2>Deploy (s)</h2><div class="row"><span>edge</span><i style="width:100%"></i><b>6</b></div></section>
+<section><h2>Cold start (ms)</h2><div class="row"><span>edge</span><i style="width:100%"></i><b>2415</b></div></section>
+<section><h2>p50 (ms)</h2><div class="row"><span>edge</span><i style="width:100%"></i><b>14.6</b></div></section>
+<section><h2>p95 (ms)</h2><div class="row"><span>edge</span><i style="width:100%"></i><b>28.2</b></div></section>
+<section><h2>Idle memory (MB)</h2><div class="row"><span>edge</span><i style="width:100%"></i><b>611</b></div></section>
+<section><h2>Image (MB)</h2></section>
+<h2>Monthly cost</h2>
+<table><tr><th>Step</th><th>Provider</th><th>Monthly</th><th>Assumes</th><th>Source</th></tr><tr><th>edge</th><td>Cloudflare Workers</td><td>$0 on the free plan, $5 on the paid plan</td><td>under 100,000 requests and 1,000 stored writes a day on the free plan; model calls are billed apart</td><td><a href="https://developers.cloudflare.com/workers/platform/pricing/" target="_blank" rel="noopener">source</a></td></tr></table>
+</html>

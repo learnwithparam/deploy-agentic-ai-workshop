@@ -1,0 +1,9 @@
+{
+  "edge": {
+    "provider": "Cloudflare Workers",
+    "monthly": "$0 on the free plan, $5 on the paid plan",
+    "assumes": "under 100,000 requests and 1,000 stored writes a day on the free plan; model calls are billed apart",
+    "source": "https://developers.cloudflare.com/workers/platform/pricing/",
+    "checked": "2026-12-01"
+  }
+}
