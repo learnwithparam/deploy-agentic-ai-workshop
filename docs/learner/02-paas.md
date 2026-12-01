@@ -73,6 +73,20 @@ bun run up paas
 
 The release step reads the public course pages into the database. This costs a very small amount at your embedding provider.
 
+### Look at the dashboard
+
+Open `http://127.0.0.1:8000`. Use this address and not `localhost`, or live updates fail.
+
+Sign in as `dw@example.com`. This command prints the password, which was made for this machine only:
+
+```bash
+orb -m dw-paas -u root cat /root/dw/admin-password
+```
+
+Open the project `dw-paas`, then the service. `Web` and `Db` are running and healthy. `Release` shows `Exited` because it runs once and then stops.
+
+![Your service in the Coolify dashboard](../shots/paas-dashboard.png)
+
 ### Your own platform
 
 The same files deploy to any Coolify you run, on any server. Only your `.env` file changes.

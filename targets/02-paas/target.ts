@@ -12,7 +12,8 @@ import { call, type Coolify, dashboardPage, deployService, findService } from ".
 const MACHINE = "dw-paas";
 // The app's sign-in accepts this port on localhost.
 const PORT = 3102;
-const DASHBOARD = "http://localhost:8000";
+// Not "localhost": Coolify sends live updates over IPv4 only, and "localhost" tries IPv6 first.
+const DASHBOARD = "http://127.0.0.1:8000";
 // The registry inside the machine.
 const LOCAL_IMAGE = "127.0.0.1:5055/dw-paas-web:local";
 
@@ -130,7 +131,7 @@ async function signInToDashboard(context: Context): Promise<string> {
   const body = new URLSearchParams({ _token: token, email: "dw@example.com", password: await onServer("cat /root/dw/admin-password") });
   const answer = await visit("/login", { method: "POST", body, headers: { "content-type": "application/x-www-form-urlencoded" } });
   if (answer.headers.get("location")?.endsWith("/login") !== false) throw new Error("Coolify did not accept the sign-in.");
-  const cookies = [...jar].map(([name, value]) => ({ name, value, domain: "localhost", path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" }));
+  const cookies = [...jar].map(([name, value]) => ({ name, value, domain: "127.0.0.1", path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" }));
   const file = join(context.work, "browser.json");
   writeFileSync(file, JSON.stringify({ cookies, origins: [] }), { mode: 0o600 });
   return file;

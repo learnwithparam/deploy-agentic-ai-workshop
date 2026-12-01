@@ -9,7 +9,11 @@ $settings = \App\Models\InstanceSettings::get();
 $settings->is_api_enabled = true;
 $settings->save();
 $user = \App\Models\User::find(0);
-session(['currentTeam' => $user->teams()->first()]);
+$team = $user->teams()->first();
+// The same as pressing "Skip setup" in the dashboard, so it opens on your projects.
+$team->show_boarding = false;
+$team->save();
+session(['currentTeam' => $team]);
 file_put_contents('/tmp/dw-token', $user->createToken('dw', ['root'])->plainTextToken);
 PHP
 docker cp "$work/token.php" coolify:/tmp/dw-token.php >/dev/null
