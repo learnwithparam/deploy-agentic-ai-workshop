@@ -60,7 +60,7 @@ async function build(context: Context) {
   mkdirSync(rules, { recursive: true });
   const model = await output(["docker", "run", "--rm", "--label", LABEL, "--volume", `${join(app, "infra", "openfga")}:/w:ro`, FGA_CLI, "model", "transform", "--file", "/w/model.fga"]);
   writeFileSync(join(rules, "model.json"), model);
-  await run(["docker", "build", ...platform, "--label", LABEL, "--tag", tags.setup, "--build-context", `app=${app}`, "--build-context", `rules=${rules}`, context.dir], { quiet: true });
+  await run(["docker", "build", ...platform, "--label", LABEL, "--tag", tags.setup, "--build-arg", `APP_IMAGE=${tags.app}`, "--build-context", `app=${app}`, "--build-context", `rules=${rules}`, context.dir], { quiet: true });
 }
 
 function portsAreFree() {
