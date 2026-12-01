@@ -53,7 +53,7 @@ Read these files in `targets/02-paas`:
 
 ## Build it
 
-You need an OpenRouter key and an Anthropic key in your `.env` file. The first run installs Coolify, which takes about five minutes. It also needs about 3 GB of free memory in Docker.
+You need an OpenRouter key and an Anthropic key in your `.env` file. The first run installs Coolify and builds the app, which takes about five minutes. It also needs about 3 GB of free memory in Docker.
 
 First the broken way. The web service starts with no release step.
 

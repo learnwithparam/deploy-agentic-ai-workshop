@@ -63,7 +63,7 @@ bun run down vps
 bun run up vps
 ```
 
-The first run takes about ten minutes. It creates the server, installs Docker and builds the app there.
+This takes about five minutes. It creates the server, installs Docker and builds the app there. A slow network makes it longer.
 
 ### Your own server
 
