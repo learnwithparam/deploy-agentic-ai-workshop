@@ -101,7 +101,7 @@ PAAS_SITE_URL=https://assistant.example.com
 
 Make the token in the Coolify dashboard under its API settings. Sign Docker in to your registry first. Coolify must be able to pull from it. Set up the name and certificate for your site in Coolify.
 
-Then run the same four commands as before. We wrote this path and never ran it against a server on the internet.
+Then run the same four commands as before. On your own Coolify, `down` removes the whole project. That takes the service and its data with it. Coolify finishes this in the background, so give it a minute. The image you pushed stays in your registry, so delete it there. We wrote this path and never ran it against a server on the internet.
 
 If you would rather rent a platform, `render.yaml` describes the same stack as a [Render Blueprint](https://render.com/docs/blueprint-spec). We do not run that file here.
 

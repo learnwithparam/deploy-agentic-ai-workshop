@@ -28,6 +28,25 @@ async function projectId(coolify: Coolify): Promise<string> {
   return found?.uuid ?? (await call<Named>(coolify, "POST", "/projects", { name: NAME })).uuid;
 }
 
+// Takes away the service, then its project. Coolify removes a service in the background, and it
+// refuses to delete a project that still holds one. So we ask again until it agrees.
+export async function removeAll(coolify: Coolify, seconds = 180): Promise<void> {
+  const service = await findService(coolify);
+  if (service) await call(coolify, "DELETE", `/services/${service.uuid}?delete_volumes=true`);
+  const project = (await call<Named[]>(coolify, "GET", "/projects")).find((one) => one.name === NAME);
+  if (!project) return;
+  const until = Date.now() + seconds * 1000;
+  for (;;) {
+    try {
+      await call(coolify, "DELETE", `/projects/${project.uuid}`);
+      return;
+    } catch (error) {
+      if (Date.now() > until) throw error;
+      await Bun.sleep(2000);
+    }
+  }
+}
+
 async function serverId(coolify: Coolify, wanted: string): Promise<string> {
   if (wanted) return wanted;
   const servers = await call<Named[]>(coolify, "GET", "/servers");

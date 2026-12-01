@@ -7,7 +7,7 @@ import { timings, toMb } from "../../scripts/load.ts";
 import { expect, output, run, step, waitFor } from "../../scripts/shell.ts";
 import type { Context, Target } from "../../scripts/target.ts";
 import { composeFor } from "./compose.ts";
-import { call, type Coolify, dashboardPage, deployService, findService } from "./coolify.ts";
+import { type Coolify, dashboardPage, deployService, findService, removeAll } from "./coolify.ts";
 
 const MACHINE = "dw-paas";
 // The app's sign-in accepts this port on localhost.
@@ -193,10 +193,9 @@ const target: Target = {
   async down(context) {
     const reachable = !local(context) || existsSync(tokenFile(context));
     if (reachable) {
-      step("asking Coolify to delete the service and its data");
+      step("asking Coolify to delete the service, its data and its project");
       try {
-        const service = await findService(coolify(context));
-        if (service) await call(coolify(context), "DELETE", `/services/${service.uuid}?delete_volumes=true`);
+        await removeAll(coolify(context));
       } catch (error) {
         // On your laptop the whole machine goes next. On a real server you must know.
         if (!local(context)) throw error;
