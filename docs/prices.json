@@ -40,5 +40,12 @@
     "assumes": "one always-on copy with 0.5 vCPU and 1 GiB that is mostly idle in East US, after the free grant, and one B1ms Postgres at $0.017 an hour; busy time costs more; Key Vault is $0.03 per 10,000 operations; model calls are billed apart",
     "source": "https://azure.microsoft.com/en-us/pricing/details/container-apps/",
     "checked": "2026-12-01"
+  },
+  "kubernetes": {
+    "provider": "DigitalOcean Kubernetes",
+    "monthly": "about $60, plus volume storage",
+    "assumes": "a free control plane, one Basic node with 4 CPUs and 8 GB of memory at $48 and one load balancer at $12; a second node adds $48 and a highly available control plane adds $40; model calls are billed apart",
+    "source": "https://www.digitalocean.com/pricing/droplets",
+    "checked": "2026-12-01"
   }
 }

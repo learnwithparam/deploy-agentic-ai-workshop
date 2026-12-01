@@ -10,6 +10,7 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 | serverless-container | 31 | 11643 | 58.3 | 163.5 | 302 | 431 |
 | functions-queue | 50 | 994 | 1100.2 | 1426.1 | 152 | 1811 |
 | azure | 38 | 4296 | 3 | 4.7 | 267 | 1785 |
+| kubernetes | 200 | 18638 | 2.8 | 12.2 | 2074 | 764 |
 
 ## What it would cost each month
 
@@ -21,6 +22,7 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 | serverless-container | Google Cloud Run | $0 inside the free tier | request billing under 180,000 vCPU seconds, 360,000 GiB seconds and 2 million requests a month; after that $0.000024 per vCPU second, $0.0000025 per GiB second and $0.40 per million requests; Firestore, Pub/Sub and model calls are billed apart | [price page](https://cloud.google.com/run/pricing), read 2026-12-01 |
 | functions-queue | AWS Lambda and SQS | $0 inside the free tier, database billed apart | under 1 million Lambda requests, 400,000 GB seconds and 1 million SQS requests a month; Lambda after that is $0.20 per million requests and $0.0000166667 per GB second on x86 in us-east-1; the database and model calls are billed apart | [price page](https://aws.amazon.com/lambda/pricing/), read 2026-12-01 |
 | azure | Azure Container Apps and PostgreSQL | about $23, plus database storage | one always-on copy with 0.5 vCPU and 1 GiB that is mostly idle in East US, after the free grant, and one B1ms Postgres at $0.017 an hour; busy time costs more; Key Vault is $0.03 per 10,000 operations; model calls are billed apart | [price page](https://azure.microsoft.com/en-us/pricing/details/container-apps/), read 2026-12-01 |
+| kubernetes | DigitalOcean Kubernetes | about $60, plus volume storage | a free control plane, one Basic node with 4 CPUs and 8 GB of memory at $48 and one load balancer at $12; a second node adds $48 and a highly available control plane adds $40; model calls are billed apart | [price page](https://www.digitalocean.com/pricing/droplets), read 2026-12-01 |
 
 ## Notes
 
@@ -40,3 +42,6 @@ These numbers come from emulators on one laptop. Use them to compare shapes, not
 - azure (darwin/arm64): Times are for the sign-in page.
 - azure (darwin/arm64): Cold start is the time to ship a new revision until it answers.
 - azure (darwin/arm64): Memory is floci-az, the app and the database.
+- kubernetes (darwin/arm64): Times are for the web process's health page.
+- kubernetes (darwin/arm64): Cold start is the time to replace the web process with no failed call.
+- kubernetes (darwin/arm64): Memory is the whole cluster: Kubernetes and the app.

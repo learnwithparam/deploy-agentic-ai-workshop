@@ -1,0 +1,48 @@
+# A short-lived pod that sets up sign-in (Keycloak) and permissions (OpenFGA) with the app's
+# own setup script. It is removed when it has finished.
+{{- if .Values.setup.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: setup-caddy
+data:
+  Caddyfile: |
+    {
+      admin off
+      auto_https off
+    }
+    http://localhost:8190 {
+      bind 127.0.0.1 [::1]
+      reverse_proxy keycloak:8080
+    }
+    http://localhost:8290 {
+      bind 127.0.0.1 [::1]
+      reverse_proxy openfga:8080
+    }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: setup
+spec:
+  enableServiceLinks: false
+  restartPolicy: Never
+  terminationGracePeriodSeconds: 1
+  containers:
+    - name: app
+      image: {{ .Values.setup.image }}
+      imagePullPolicy: Never
+      command: [sleep, "900"]
+      securityContext: { runAsUser: 0 }
+      resources:
+        limits: { memory: 512Mi }
+    - name: caddy
+      image: {{ .Values.sidecar }}
+      resources:
+        limits: { memory: 96Mi }
+      volumeMounts:
+        - { name: caddy, mountPath: /etc/caddy }
+  volumes:
+    - name: caddy
+      configMap: { name: setup-caddy }
+{{- end }}

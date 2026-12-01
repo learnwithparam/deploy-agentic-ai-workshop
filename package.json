@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "doctor": "bun scripts/dw.ts doctor",
     "fetch": "bun scripts/dw.ts fetch",
     "keys": "bun scripts/keys.ts",

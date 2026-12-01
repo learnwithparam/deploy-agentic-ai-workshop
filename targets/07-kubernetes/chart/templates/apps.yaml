@@ -1,0 +1,122 @@
+# The app's eight processes. They run from one image, each with its own command.
+#
+# Each process listens on 127.0.0.1 only and calls the others on localhost. So each pod has
+# a small Caddy beside it. Caddy lets calls in on port 9000 and sends calls to localhost
+# ports on to the right service.
+{{- if .Values.apps.enabled }}
+{{- range $one := .Values.processes }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $one.name }}-caddy
+data:
+  Caddyfile: |
+    {
+      admin off
+      auto_https off
+    }
+    {{- if $one.port }}
+    http://:9000 {
+      reverse_proxy 127.0.0.1:{{ $one.port }}
+    }
+    {{- end }}
+    # The settings name localhost addresses. Inside a pod, these lines send each one to its service.
+    http://localhost:{{ $.Values.keycloakBrowser }} {
+      bind 127.0.0.1 [::1]
+      reverse_proxy keycloak:8080
+    }
+    {{- range $other := $.Values.processes }}
+    {{- if and $other.port (ne $other.name $one.name) }}
+    http://localhost:{{ $other.port }} {
+      bind 127.0.0.1 [::1]
+      reverse_proxy {{ $other.name }}:9000
+    }
+    {{- end }}
+    {{- if $other.browser }}
+    http://localhost:{{ $other.browser }} {
+      bind 127.0.0.1 [::1]
+      reverse_proxy {{ if eq $other.name $one.name }}127.0.0.1:{{ $other.port }}{{ else }}{{ $other.name }}:9000{{ end }}
+    }
+    {{- end }}
+    {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $one.name }}
+spec:
+  selector:
+    matchLabels: { app: {{ $one.name }} }
+  # A new copy must be ready before the old one leaves.
+  strategy:
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  template:
+    metadata:
+      labels: { app: {{ $one.name }} }
+    spec:
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 15
+      containers:
+        - name: app
+          image: {{ $.Values.apps.image }}
+          imagePullPolicy: Never
+          command: [node_modules/.bin/tsx, {{ $one.file }}]
+          envFrom:
+            - secretRef: { name: settings }
+          {{- if $.Values.guarded }}
+          {{- if $one.port }}
+          # Startup: wait for the first answer. Readiness: send traffic or not.
+          # Liveness: restart a process that stopped answering.
+          startupProbe:
+            httpGet: { path: /healthz, port: 9000 }
+            periodSeconds: 2
+            failureThreshold: 90
+          readinessProbe:
+            httpGet: { path: /readyz, port: 9000 }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { path: /healthz, port: 9000 }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          {{- end }}
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: {{ $one.memory }} }
+          # Wait a moment before stopping, so no call is still on its way to this copy.
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }
+          {{- end }}
+        - name: caddy
+          image: {{ $.Values.sidecar }}
+          volumeMounts:
+            - { name: caddy, mountPath: /etc/caddy }
+          {{- if $.Values.guarded }}
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 96Mi }
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }
+          {{- end }}
+      volumes:
+        - name: caddy
+          configMap: { name: {{ $one.name }}-caddy }
+{{- if $one.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $one.name }}
+spec:
+  {{- if $one.nodePort }}
+  type: NodePort
+  {{- end }}
+  selector: { app: {{ $one.name }} }
+  ports:
+    - port: 9000
+      {{- if $one.nodePort }}
+      nodePort: {{ $one.nodePort }}
+      {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

@@ -8,6 +8,10 @@ import { FOLDERS, type StepName, STEPS } from "./target.ts";
 
 const built = STEPS.filter((step) => existsSync(join(ROOT, "targets", FOLDERS[step])));
 
+test("every step of the ladder is built", () => {
+  expect(built).toEqual([...STEPS]);
+});
+
 test("every folder in targets is a known step", () => {
   const known = Object.values(FOLDERS);
   expect(readdirSync(join(ROOT, "targets")).filter((folder) => !known.includes(folder))).toEqual([]);

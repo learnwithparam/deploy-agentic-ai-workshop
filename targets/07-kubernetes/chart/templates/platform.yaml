@@ -1,0 +1,207 @@
+# Postgres, Keycloak, OpenFGA and MinIO. Their passwords come from the Secret named "settings".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: databases
+data:
+  01-databases.sh: |
+{{ required "pass the databases script with --set-file" .Values.databasesScript | indent 4 }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: postgres
+          image: {{ .Values.platform.postgres }}
+          envFrom:
+            - secretRef: { name: settings }
+          env:
+            - { name: POSTGRES_USER, value: postgres }
+            - { name: PGDATA, value: /var/lib/postgresql/data/files }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: databases, mountPath: /docker-entrypoint-initdb.d }
+          {{- if .Values.guarded }}
+          readinessProbe:
+            exec: { command: [pg_isready, -h, 127.0.0.1, -U, postgres] }
+            periodSeconds: 3
+          livenessProbe:
+            exec: { command: [pg_isready, -U, postgres] }
+            initialDelaySeconds: 30
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          {{- end }}
+      volumes:
+        - name: databases
+          # 0755: Postgres runs the script instead of reading it into its own start script.
+          configMap: { name: databases, defaultMode: 0755 }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 2Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+spec:
+  selector:
+    matchLabels: { app: keycloak }
+  template:
+    metadata:
+      labels: { app: keycloak }
+    spec:
+      # Kubernetes adds a setting for every service. Several of those names would confuse these programs.
+      enableServiceLinks: false
+      containers:
+        - name: keycloak
+          image: {{ .Values.platform.keycloak }}
+          args: [start, "--http-enabled=true", "--hostname=http://localhost:{{ .Values.keycloakBrowser }}", "--health-enabled=true"]
+          env:
+            - { name: KC_DB, value: postgres }
+            - { name: KC_DB_URL, value: "jdbc:postgresql://postgres:5432/keycloak" }
+            - { name: KC_DB_USERNAME, value: keycloak }
+            - { name: KC_DB_PASSWORD, valueFrom: { secretKeyRef: { name: settings, key: KEYCLOAK_DB_PASSWORD } } }
+            - { name: KC_BOOTSTRAP_ADMIN_USERNAME, value: admin }
+            - { name: KC_BOOTSTRAP_ADMIN_PASSWORD, valueFrom: { secretKeyRef: { name: settings, key: KEYCLOAK_ADMIN_PASSWORD } } }
+          {{- if .Values.guarded }}
+          # Keycloak is slow to start. The startup probe gives it time before the others begin.
+          startupProbe:
+            httpGet: { path: /health/ready, port: 9000 }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health/ready, port: 9000 }
+          livenessProbe:
+            httpGet: { path: /health/live, port: 9000 }
+          resources:
+            requests: { cpu: 200m, memory: 512Mi }
+            limits: { memory: 1536Mi }
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+spec:
+  type: NodePort
+  selector: { app: keycloak }
+  ports: [{ port: 8080, nodePort: 30190 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openfga
+spec:
+  selector:
+    matchLabels: { app: openfga }
+  template:
+    metadata:
+      labels: { app: openfga }
+    spec:
+      enableServiceLinks: false
+      initContainers:
+        - name: migrate
+          image: {{ .Values.platform.openfga }}
+          args: [migrate]
+          env: &fga
+            - { name: OPENFGA_DATASTORE_ENGINE, value: postgres }
+            - { name: OPENFGA_DB_PASSWORD, valueFrom: { secretKeyRef: { name: settings, key: OPENFGA_DB_PASSWORD } } }
+            - { name: OPENFGA_DATASTORE_URI, value: "postgres://openfga:$(OPENFGA_DB_PASSWORD)@postgres:5432/openfga?sslmode=disable" }
+      containers:
+        - name: openfga
+          image: {{ .Values.platform.openfga }}
+          args: [run]
+          env:
+            - { name: OPENFGA_DATASTORE_ENGINE, value: postgres }
+            - { name: OPENFGA_DB_PASSWORD, valueFrom: { secretKeyRef: { name: settings, key: OPENFGA_DB_PASSWORD } } }
+            - { name: OPENFGA_DATASTORE_URI, value: "postgres://openfga:$(OPENFGA_DB_PASSWORD)@postgres:5432/openfga?sslmode=disable" }
+            - { name: OPENFGA_AUTHN_METHOD, value: preshared }
+            - { name: OPENFGA_AUTHN_PRESHARED_KEYS, valueFrom: { secretKeyRef: { name: settings, key: FGA_API_TOKEN } } }
+            - { name: OPENFGA_PLAYGROUND_ENABLED, value: "false" }
+          {{- if .Values.guarded }}
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openfga
+spec:
+  selector: { app: openfga }
+  ports: [{ port: 8080 }]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: minio
+spec:
+  serviceName: minio
+  selector:
+    matchLabels: { app: minio }
+  template:
+    metadata:
+      labels: { app: minio }
+    spec:
+      enableServiceLinks: false
+      securityContext: { fsGroup: 65532 }
+      containers:
+        - name: minio
+          image: {{ .Values.platform.minio }}
+          args: [server, /data]
+          env:
+            - { name: MINIO_ROOT_USER, valueFrom: { secretKeyRef: { name: settings, key: S3_ACCESS_KEY_ID } } }
+            - { name: MINIO_ROOT_PASSWORD, valueFrom: { secretKeyRef: { name: settings, key: S3_SECRET_ACCESS_KEY } } }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+          {{- if .Values.guarded }}
+          readinessProbe:
+            httpGet: { path: /minio/health/ready, port: 9000 }
+          livenessProbe:
+            httpGet: { path: /minio/health/live, port: 9000 }
+            initialDelaySeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          {{- end }}
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 2Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+spec:
+  selector: { app: minio }
+  ports: [{ port: 9000 }]

@@ -14,6 +14,7 @@ Start with [setting up your laptop](docs/learner/00-setup.md).
 | [Containers on demand](docs/learner/04-serverless-container.md) | Terraform for Cloud Run and Pub/Sub | floci-gcp | Google Cloud, checked only |
 | [Functions and a queue](docs/learner/05-functions-queue.md) | AWS SAM for Lambda and SQS | floci | AWS, checked only |
 | [Containers on Azure](docs/learner/06-azure.md) | Bicep for Container Apps, Key Vault and Postgres | floci-az | Azure, checked only |
+| [A whole system on Kubernetes](docs/learner/07-kubernetes.md) | Helm chart for health checks, limits and rollouts | k3d | any cluster, checked only |
 
 ## How every step teaches
 
