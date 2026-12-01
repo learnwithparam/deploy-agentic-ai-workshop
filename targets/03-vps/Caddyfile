@@ -1,0 +1,10 @@
+# One public address for the app and its sign-in. Everything else stays private.
+{$SITE_ADDRESS} {
+	{$SITE_TLS}
+
+	# Only the sign-in pages of Keycloak are public. Its admin pages are not.
+	@signin path /realms/medinfo/* /resources/*
+	reverse_proxy @signin 127.0.0.1:8180
+
+	reverse_proxy 127.0.0.1:8787
+}

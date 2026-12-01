@@ -1,0 +1,65 @@
+# Added on top of the app's own infra/docker-compose.yml (Postgres, Keycloak, OpenFGA).
+# This file adds the app, the front door, restart rules and the public address.
+name: dw-vps
+
+services:
+  postgres:
+    labels: { dw.step: vps }
+
+  keycloak:
+    labels: { dw.step: vps }
+    # The public address, behind a proxy that ends TLS.
+    command: ["start", "--http-enabled=true", "--hostname=${PUBLIC_URL:?}", "--proxy-headers=xforwarded", "--health-enabled=true"]
+
+  openfga-migrate:
+    labels: { dw.step: vps }
+
+  openfga:
+    labels: { dw.step: vps }
+
+  app:
+    labels: { dw.step: vps }
+    build:
+      context: /opt/dw/vps
+      labels: { dw.step: vps }
+    image: dw-vps-app
+    # The app listens on 127.0.0.1 only, so it shares the server's network.
+    network_mode: host
+    restart: unless-stopped
+    init: true
+    env_file: /opt/dw/app/.env
+    environment:
+      # Lets the app trust the proxy's own certificate on a server with no public name.
+      NODE_EXTRA_CA_CERTS: /opt/dw/ca.crt
+    volumes:
+      - /opt/dw/ca.crt:/opt/dw/ca.crt:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+      openfga: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      retries: 30
+
+  caddy:
+    labels: { dw.step: vps }
+    image: caddy:2.10.2-alpine
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+      SITE_TLS: ${SITE_TLS:-}
+    volumes:
+      - /opt/dw/vps/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  medinfo_postgres_data:
+    labels: { dw.step: vps }
+  caddy_data:
+    labels: { dw.step: vps }
+
+networks:
+  default:
+    labels: { dw.step: vps }

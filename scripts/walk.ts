@@ -29,7 +29,9 @@ async function screenshots(step: StepName) {
   mkdirSync(dir, { recursive: true });
   const shots = await target.shots({ where: "local", naive: false, dir: join(ROOT, "targets", target.folder), work: join(ROOT, ".dw", target.name) });
   for (const shot of shots) {
-    await output(["playwright-cli", "open", shot.url]);
+    // A server with a certificate it signed itself: tell the screenshot browser to accept it.
+    const config = shot.trustAnyCertificate ? [`--config=${join(ROOT, "scripts", "playwright-any-certificate.json")}`] : [];
+    await output(["playwright-cli", "open", shot.url, ...config]);
     await output(["playwright-cli", "resize", "1100", "760"]);
     await Bun.sleep(2500);
     await run(["playwright-cli", "screenshot", `--filename=${join(dir, `${step}-${shot.name}.png`)}`], { quiet: true });

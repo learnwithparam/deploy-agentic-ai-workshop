@@ -10,6 +10,7 @@ Start with [setting up your laptop](docs/learner/00-setup.md).
 | --- | --- | --- | --- |
 | [A page and a Worker](docs/learner/01-edge.md) | static files and an edge function | wrangler | Cloudflare Workers |
 | [A web app and Postgres](docs/learner/02-paas.md) | managed platform, one file | compose made from `render.yaml` | Render |
+| [One server you own](docs/learner/03-vps.md) | Docker Compose and Caddy | an OrbStack Linux machine | our own server |
 
 ## How every step teaches
 

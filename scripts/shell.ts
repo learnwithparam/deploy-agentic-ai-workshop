@@ -37,12 +37,12 @@ export async function output(command: string[], options: RunOptions = {}): Promi
   return result.out;
 }
 
-export async function waitFor(url: string, seconds = 90, wanted: (response: Response) => boolean = (response) => response.ok): Promise<number> {
+export async function waitFor(url: string, seconds = 90, wanted: (response: Response) => boolean = (response) => response.ok, init: RequestInit = {}): Promise<number> {
   const started = Date.now();
   let last = "no answer";
   while (Date.now() - started < seconds * 1000) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: "manual", keepalive: false });
+      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(5000), redirect: "manual", keepalive: false });
       if (wanted(response)) return Date.now() - started;
       last = `status ${response.status}`;
     } catch (error) {

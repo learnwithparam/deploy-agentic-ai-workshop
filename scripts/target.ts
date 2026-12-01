@@ -24,7 +24,7 @@ export type Target = {
   measure(context: Context): Promise<Measurement>;
   down(context: Context): Promise<void>;
   // Pages worth a screenshot while the step is up.
-  shots?(context: Context): Promise<{ name: string; url: string }[]>;
+  shots?(context: Context): Promise<{ name: string; url: string; trustAnyCertificate?: boolean }[]>;
 };
 
 export const STEPS = ["edge", "paas", "vps", "serverless-container", "functions-queue", "azure", "kubernetes"] as const;

@@ -12,5 +12,12 @@
     "assumes": "one 512 MB web service and the smallest paid Postgres; model calls are billed apart",
     "source": "https://render.com/pricing",
     "checked": "2026-12-01"
+  },
+  "vps": {
+    "provider": "netcup VPS 1000",
+    "monthly": "about €17 with 19% VAT, on a 12 month term",
+    "assumes": "one server with 4 CPUs and 8 GB of memory; backups and model calls are billed apart",
+    "source": "https://www.netcup.com/en/server/vps",
+    "checked": "2026-12-01"
   }
 }
