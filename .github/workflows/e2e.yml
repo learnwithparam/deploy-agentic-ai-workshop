@@ -1,0 +1,45 @@
+# Every night, each step goes up, is proven and comes down, one at a time.
+# The VPS step is not here: it needs an OrbStack machine, which only runs on a Mac.
+# The model calls need two repository secrets. Without them the run says so and stops.
+name: e2e
+on:
+  schedule:
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        step: [edge, paas, serverless-container, functions-queue, azure, kubernetes]
+    # The keys go only to the two lines that need them, never to the tool setup.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Keys
+        id: keys
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ] && [ -n "$OPENROUTER_API_KEY" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Add the ANTHROPIC_API_KEY and OPENROUTER_API_KEY secrets to run the steps."; fi
+      - if: steps.keys.outputs.ready == 'true'
+        uses: ./.github/actions/tools
+      - name: k3d
+        if: steps.keys.outputs.ready == 'true' && matrix.step == 'kubernetes'
+        run: |
+          curl --fail --silent --show-error --location --output k3d https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64
+          echo "06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0  k3d" | sha256sum --check
+          sudo install k3d /usr/local/bin/k3d
+          rm k3d
+      - name: The broken way fails and the fixed way passes
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: bun run walk ${{ matrix.step }}

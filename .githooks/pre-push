@@ -1,0 +1,3 @@
+#!/bin/sh
+# The same gate CI runs. Install it with: bun install
+exec bun run check
