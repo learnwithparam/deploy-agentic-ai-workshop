@@ -2,6 +2,8 @@
 
 The app is a morning news page. You swipe through cards about new AI research.
 
+The page itself is plain files and needs no server. Only the daily model call needs code. So a small Cloudflare Worker serves the files and makes that call.
+
 ## Problem
 
 The page is only files. It still needs a model to write the cards. The quick idea is to call the model from the page.
@@ -45,8 +47,8 @@ sequenceDiagram
 Read these three files in `targets/01-edge`:
 
 - `worker.ts` serves the page and guards the publish route.
-- `edition.ts` asks the model for cards. The code adds the real link itself.
-- `wrangler.jsonc` names the files, the store and the secrets.
+- `edition.ts` asks the model for cards. The code adds the link to each paper, so the model cannot invent one.
+- `wrangler.jsonc` names the page files, the KV store and the secret keys.
 
 ## Build it
 

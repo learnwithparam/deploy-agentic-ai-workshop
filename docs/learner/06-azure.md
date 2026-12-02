@@ -2,13 +2,15 @@
 
 The app takes requests for a law firm. An AI agent sorts each request and then waits for a lawyer. For example, a lawyer declines a case and the agent drafts the letter.
 
+The agent pauses for a lawyer, sometimes for days. The app also needs three secrets to start. So the app runs as a container on Azure, and Key Vault holds the secrets.
+
 ## Problem
 
 The app needs three private values to run. They are the database address, a sign-in key and a model key.
 
 The quick way is to type them into the app settings. Anyone who may read the settings can then read all three.
 
-The app also waits for people. A request may sit for days while you ship new versions.
+A lawyer at the firm must also decide each request. A request may sit for days while you ship new versions.
 
 ## What you build
 
@@ -126,7 +128,7 @@ The whole run, from the broken way to a clean laptop:
 
 - Port 4577 is busy: stop the other floci-az, then run `up` again.
 - The app answers "not in the allowed hosts": your request did not name the app's address.
-- floci-az writes a database down without creating it. `up` creates it for you.
+- floci-az saves the database settings but never creates the database. `up` creates it for you.
 - floci-az cannot create a secret from Bicep. So `up` writes the secrets after the vault exists.
 
 ## Watch for

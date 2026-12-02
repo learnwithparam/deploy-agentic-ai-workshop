@@ -1,49 +1,53 @@
 # Deploy agentic AI
 
-Take real AI agent apps to production, one deployment style at a time. Each step goes from simple to harder. Each one runs on your laptop first.
+Agent apps do not all run the same way. Some answer while you wait. Some keep working after they reply. Some pause for days until a person decides. Each kind fails in a different way once it leaves your laptop.
+
+This course deploys real agent apps from the AI Bootcamp, the Agentic AI Buildcamp and the AI teammates course. Each step deploys one app on the platform that suits it.
 
 Start with [setting up your laptop](docs/learner/00-setup.md).
 
 ## The steps
 
 <!-- canvas -->
-![Meet the deploy workshop.](docs/images/canvas/meet-the-deploy-workshop.svg)
+![Meet the agent apps you will deploy.](docs/images/canvas/meet-the-agent-apps-you-will-deploy.svg)
 
-![See the problems a first deploy brings.](docs/images/canvas/see-the-problems-a-first-deploy-brings.svg)
+![See the problems agent apps meet in production.](docs/images/canvas/see-the-problems-agent-apps-meet-in-production.svg)
 
-![See how a team deploys by hand today.](docs/images/canvas/see-how-a-team-deploys-by-hand-today.svg)
+![See why a laptop app fails in production.](docs/images/canvas/see-why-a-laptop-app-fails-in-production.svg)
 
-![Follow one step through the lesson loop.](docs/images/canvas/follow-one-step-through-the-lesson-loop.svg)
+![Look inside one agent run.](docs/images/canvas/look-inside-one-agent-run.svg)
 
-![Look at the workshop that runs today.](docs/images/canvas/look-at-the-workshop-that-runs-today.svg)
+![Follow one expense across a new release.](docs/images/canvas/follow-one-expense-across-a-new-release.svg)
 
-![Use the same design for any deploy.](docs/images/canvas/use-the-same-design-for-any-deploy.svg)
+![Look at where each app runs today.](docs/images/canvas/look-at-where-each-app-runs-today.svg)
+
+![Pick a deploy style for any agent app.](docs/images/canvas/pick-a-deploy-style-for-any-agent-app.svg)
 <!-- /canvas -->
 
-| Step | Style | On your laptop | Your own account |
-| --- | --- | --- | --- |
-| [A page and a Worker](docs/learner/01-edge.md) | static files and an edge function | wrangler and Miniflare | Cloudflare Workers |
-| [A web app and Postgres](docs/learner/02-paas.md) | a platform you run, one file | Coolify in an OrbStack Linux machine | any Coolify |
-| [One server you own](docs/learner/03-vps.md) | Docker Compose and Caddy | an OrbStack Linux machine | any server with SSH |
-| [Containers on demand](docs/learner/04-serverless-container.md) | Terraform for Cloud Run and Pub/Sub | floci-gcp | Google Cloud |
-| [Functions and a queue](docs/learner/05-functions-queue.md) | AWS SAM for Lambda and SQS | floci | AWS |
-| [Containers on Azure](docs/learner/06-azure.md) | Bicep for Container Apps, Key Vault and Postgres | floci-az | Azure |
-| [A whole system on Kubernetes](docs/learner/07-kubernetes.md) | Helm chart for health checks, limits and rollouts | k3d | any cluster |
+| Step | App | How the app runs | Style | On your laptop | Your own account |
+| --- | --- | --- | --- | --- | --- |
+| [A page and a Worker](docs/learner/01-edge.md) | News page | plain page files and one model call a day | static files and an edge function | wrangler and Miniflare | Cloudflare Workers |
+| [A web app and Postgres](docs/learner/02-paas.md) | Site assistant | answers while the visitor waits | a platform you run, one file | Coolify in an OrbStack Linux machine | any Coolify |
+| [One server you own](docs/learner/03-vps.md) | Medical desk | the app plus sign-in, permission and database services | Docker Compose and Caddy | an OrbStack Linux machine | any server with SSH |
+| [Containers on demand](docs/learner/04-serverless-container.md) | Expense agent | starts on a message and waits for an approver | Terraform for Cloud Run and Pub/Sub | floci-gcp | Google Cloud |
+| [Functions and a queue](docs/learner/05-functions-queue.md) | Research agent | keeps working for minutes after it replies | AWS SAM for Lambda and SQS | floci | AWS |
+| [Containers on Azure](docs/learner/06-azure.md) | Legal intake | needs three secrets and waits days for a lawyer | Bicep for Container Apps, Key Vault and Postgres | floci-az | Azure |
+| [A whole system on Kubernetes](docs/learner/07-kubernetes.md) | Teammates system | many programs that must all stay up | Helm chart with health checks, limits and rollouts | k3d | any cluster |
 
 ## How every step teaches
 
-For example, the first step puts a model key into a web page. Then you move it to the server.
+Each step starts with how the app runs. For example, the research agent keeps working after it replies. A cloud function stops once the reply is sent, so the company report never arrives.
 
-1. Deploy it the quick, broken way.
-2. Watch a check fail.
-3. Learn why.
-4. Deploy it the right way and measure it.
+1. Deploy the app the quick way.
+2. Watch a check catch what breaks.
+3. Learn why that platform breaks this app.
+4. Deploy the app so the check passes, then record what it costs to run.
 
-## One switch for the cloud
+## Run it on your laptop or your cloud
 
-`DEPLOY_TO=local` is the default. Set `DEPLOY_TO=cloud` in your `.env` file to send the same files to your own account. Each lesson lists the other values it needs, and `.env.example` has them all.
+Every step uses the same deploy files wherever they run. `DEPLOY_TO=local` runs them on your laptop, so you can learn without a cloud account. Set `DEPLOY_TO=cloud` in your `.env` file to send the same files to your own account. Each lesson lists the values it needs, and `.env.example` has them all.
 
-Every step is run and checked on a laptop. We wrote and checked the cloud paths, and we never ran them on a real cloud.
+We ran and checked every step on a laptop. We wrote and checked the cloud paths, but we never ran them on a real cloud.
 
 ## Your laptop stays healthy
 

@@ -2,6 +2,8 @@
 
 The app is a site assistant. It lists courses and answers questions about them from a database.
 
+The assistant answers while the visitor waits. It needs a web app and a Postgres database with vector search. Coolify runs both from one compose file.
+
 ## Problem
 
 The app needs a web server and Postgres. You can click both together in a dashboard. Nobody can repeat your clicks.
@@ -75,7 +77,7 @@ bun run down paas
 bun run up paas
 ```
 
-The release step reads the public course pages into the database. This costs a very small amount at your embedding provider.
+The release step reads the public course pages into the database. Your embedding provider bills you for reading those pages.
 
 ### Look at the dashboard
 

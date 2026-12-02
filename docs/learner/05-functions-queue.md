@@ -2,11 +2,13 @@
 
 The app researches companies for a sales team. You add a company and a table fills in. For example, you add `posthog.com` and the research takes a few minutes.
 
+The research keeps running after the page has replied. So one function sends the reply, and a queue hands the research to a second function.
+
 ## Problem
 
 Now there is no long running server at all. A function starts for a request and may be stopped after it answers.
 
-The app answers at once and then does the research. On a server that works. In a function the work after the answer has no home.
+The app answers at once and then does the research. A server keeps running, so the research finishes there. In a function the work after the answer has no home.
 
 On AWS the function is frozen after it answers. Frozen code does not run, so the work stalls or is lost.
 
@@ -126,7 +128,7 @@ The whole run, from the broken way to a clean laptop:
 
 - Never start work that must outlive the answer. Put it on a queue.
 - A queue may deliver a message twice. The worker skips research that is already finished.
-- AWS stops a worker that runs too long. Split long work into smaller messages.
+- AWS stops a worker that runs too long. Split a long research job into smaller messages.
 - `MaximumConcurrency` limits how many companies run at once. It also limits the bill.
 - The keys are plain function settings here. On AWS keep them in Secrets Manager.
 

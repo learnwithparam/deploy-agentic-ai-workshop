@@ -2,6 +2,8 @@
 
 The app is a medical information desk. Doctors sign in and ask about medicines. Other company systems send it signed events.
 
+The desk is more than one program. Sign-in, permissions and a database run next to the app. So one server you own runs all of them.
+
 ## Problem
 
 Now you own the whole server. Nothing starts, restarts or protects itself.
