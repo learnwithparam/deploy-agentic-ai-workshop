@@ -23,6 +23,10 @@ floci does not freeze a container. We tell it to throw the container away after 
 
 ## How it works
 
+<!-- canvas -->
+![Run research as a function behind a queue.](../images/canvas/run-research-as-a-function-behind-a-queue.svg)
+<!-- /canvas -->
+
 ```mermaid
 flowchart LR
     Person[Sales lead] --> Web[Web function]

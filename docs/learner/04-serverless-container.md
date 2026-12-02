@@ -21,6 +21,10 @@ On your laptop [floci-gcp](https://github.com/floci-io/floci-gcp) plays Google C
 
 ## How it works
 
+<!-- canvas -->
+![Wake a container agent with a message.](../images/canvas/wake-a-container-agent-with-a-message.svg)
+<!-- /canvas -->
+
 ```mermaid
 flowchart LR
     Finance[Expense system] -->|message| Topic[Pub/Sub topic]

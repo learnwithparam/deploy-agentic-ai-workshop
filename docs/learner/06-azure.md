@@ -21,6 +21,10 @@ On your laptop [floci-az](https://github.com/floci-io/floci-az) plays Azure. It 
 
 ## How it works
 
+<!-- canvas -->
+![Keep secrets out of an Azure container app.](../images/canvas/keep-secrets-out-of-an-azure-container-app.svg)
+<!-- /canvas -->
+
 ```mermaid
 flowchart LR
     Person[Client or lawyer] --> App[Container app]

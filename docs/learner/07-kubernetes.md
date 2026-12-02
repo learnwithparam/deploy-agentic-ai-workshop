@@ -20,6 +20,10 @@ On your laptop [k3d](https://k3d.io) runs the cluster. The chart is the same one
 
 ## How it works
 
+<!-- canvas -->
+![Run a whole system on Kubernetes.](../images/canvas/run-a-whole-system-on-kubernetes.svg)
+<!-- /canvas -->
+
 ```mermaid
 flowchart LR
     You[Your browser] --> Web[Web]

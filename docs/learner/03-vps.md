@@ -23,6 +23,10 @@ On your laptop an OrbStack Linux machine called `dw-vps` stands in for the serve
 
 ## How it works
 
+<!-- canvas -->
+![Put one server behind a single door.](../images/canvas/put-one-server-behind-a-single-door.svg)
+<!-- /canvas -->
+
 ```mermaid
 flowchart LR
     Doctor[Doctor's browser] -->|HTTPS| Caddy

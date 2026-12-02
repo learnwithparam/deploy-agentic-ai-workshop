@@ -6,6 +6,20 @@ Start with [setting up your laptop](docs/learner/00-setup.md).
 
 ## The steps
 
+<!-- canvas -->
+![Meet the deploy workshop.](docs/images/canvas/meet-the-deploy-workshop.svg)
+
+![See the problems a first deploy brings.](docs/images/canvas/see-the-problems-a-first-deploy-brings.svg)
+
+![See how a team deploys by hand today.](docs/images/canvas/see-how-a-team-deploys-by-hand-today.svg)
+
+![Follow one step through the lesson loop.](docs/images/canvas/follow-one-step-through-the-lesson-loop.svg)
+
+![Look at the workshop that runs today.](docs/images/canvas/look-at-the-workshop-that-runs-today.svg)
+
+![Use the same design for any deploy.](docs/images/canvas/use-the-same-design-for-any-deploy.svg)
+<!-- /canvas -->
+
 | Step | Style | On your laptop | Your own account |
 | --- | --- | --- | --- |
 | [A page and a Worker](docs/learner/01-edge.md) | static files and an edge function | wrangler and Miniflare | Cloudflare Workers |

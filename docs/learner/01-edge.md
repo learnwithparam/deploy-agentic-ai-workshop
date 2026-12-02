@@ -20,6 +20,10 @@ The model key stays inside the Worker as a secret.
 
 ## How it works
 
+<!-- canvas -->
+![Keep the model key behind a Worker.](../images/canvas/keep-the-model-key-behind-a-worker.svg)
+<!-- /canvas -->
+
 ```mermaid
 sequenceDiagram
     participant Reader

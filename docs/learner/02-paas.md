@@ -23,6 +23,10 @@ On your laptop Coolify runs inside an OrbStack Linux machine called `dw-paas`. I
 
 ## How it works
 
+<!-- canvas -->
+![Deploy a web app on a platform.](../images/canvas/deploy-a-web-app-on-a-platform.svg)
+<!-- /canvas -->
+
 ```mermaid
 sequenceDiagram
     participant You
