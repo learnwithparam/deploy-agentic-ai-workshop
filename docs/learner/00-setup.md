@@ -1,6 +1,6 @@
 # Set up your laptop
 
-Set aside a short sitting. You need a few free gigabytes of memory.
+Plan one short session for this setup. You need a few free gigabytes of memory.
 
 ## Tools
 

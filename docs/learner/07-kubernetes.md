@@ -2,6 +2,8 @@
 
 The last app is a whole company system. AI teammates take requests and do the work with real tools. For example, you ask the invoices teammate what it is waiting on.
 
+The app is 12 programs that talk to each other. Each program must stay healthy. So Kubernetes runs them all and restarts any program that stops working.
+
 ## Problem
 
 This app is many programs that must all run. Eight are the app itself. Four more are the platform it stands on. For example, one of them is the database.
@@ -162,4 +164,4 @@ bun run down kubernetes
 
 ## Next
 
-You have deployed seven shapes. Open [the results table](../results.md) and compare what each one costs you in memory, time and money.
+You have now deployed every app in this course. Open [the results table](../results.md) and compare what each one costs you in memory, time and money.

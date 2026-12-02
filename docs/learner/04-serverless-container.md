@@ -2,6 +2,8 @@
 
 The app checks expense reports. A small expense is approved by code. A large one waits for a person. For example, a train ticket for 250 waits until someone approves it.
 
+A Pub/Sub message starts the agent, not a person. A large expense can wait days for an approver. So Cloud Run starts the container only when an expense arrives. Firestore keeps the waiting expense safe between releases.
+
 ## Problem
 
 Now the platform owns the servers. It starts your container when work arrives. It also replaces that container whenever it likes.
