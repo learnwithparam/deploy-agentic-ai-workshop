@@ -42,7 +42,6 @@ const REQUESTS_AT_ONCE = 4;
 export type Line = { context: string; sentence: string; where: string; before?: string };
 export type Verdict = { sentence: string; verdict: "pass" | "fail"; gap: string };
 export type Gold = { context: string; sentence: string; verdict: "pass" | "fail" };
-export type Excused = { key: string; case: string; sentence: string };
 
 const SCHEMA = {
   type: "object",
@@ -162,28 +161,23 @@ function describe(line: Line, gap: string): string {
   return `${line.where}: "${line.sentence}"\n    ${gap}`;
 }
 
-export type Source = { lines: Line[]; gold: Gold[]; excused: Excused[] };
+export type Source = { lines: Line[]; gold: Gold[] };
 
 const goldLines = (gold: Gold[]): Line[] => gold.map((entry) => ({ context: entry.context, sentence: entry.sentence, where: "data/meaning-gold.json" }));
 
 // The check. It reads committed verdicts only.
 export function problemsIn(source: Source, verdicts: Record<string, Verdict>): string[] {
   const lines = unique(source.lines);
-  const excused = new Set(source.excused.map((entry) => entry.key));
   const problems: string[] = [];
   for (const line of lines) {
     const found = verdicts[keyOf(line)];
     if (!found) problems.push(`${line.where}: not judged, run bun run meaning: "${line.sentence}"`);
-    else if (found.verdict === "fail" && !excused.has(keyOf(line))) problems.push(describe(line, found.gap));
+    else if (found.verdict === "fail") problems.push(describe(line, found.gap));
   }
   for (const entry of source.gold) {
     const found = verdicts[keyOf(entry)];
     if (!found) problems.push(`data/meaning-gold.json: not judged, run bun run meaning: "${entry.sentence}"`);
     else if (found.verdict !== entry.verdict) problems.push(`data/meaning-gold.json: the judge says ${found.verdict}, the gold says ${entry.verdict}: "${entry.sentence}"`);
-  }
-  const failing = new Set(lines.map(keyOf).filter((key) => verdicts[key]?.verdict === "fail"));
-  for (const entry of source.excused) {
-    if (!failing.has(entry.key)) problems.push(`data/meaning-baseline.json: remove "${entry.sentence}", it passes now or is gone`);
   }
   const live = new Set([...lines, ...goldLines(source.gold)].map(keyOf));
   const stale = Object.keys(verdicts).filter((key) => !live.has(key));
@@ -206,8 +200,7 @@ export async function judgeNew(source: Source): Promise<Line[]> {
 
 export async function run(source: Source, check: boolean) {
   if (!check) {
-    const excused = new Set(source.excused.map((entry) => entry.key));
-    const failed = (await judgeNew(source)).filter((line) => !excused.has(keyOf(line)));
+    const failed = await judgeNew(source);
     const verdicts = readVerdicts();
     for (const line of failed) console.log(describe(line, verdicts[keyOf(line)]!.gap));
     console.log(`meaning: ${failed.length} lines fail`);
@@ -270,5 +263,5 @@ if (import.meta.main) {
   const from = process.argv.indexOf("--md");
   const paths = from < 0 ? [] : process.argv.slice(from + 1);
   if (paths.length === 0) throw new Error("name the Markdown to read: bun scripts/meaning.ts --md README.md docs/learner");
-  await run({ lines: markdownLines(paths), gold: [], excused: [] }, process.argv.includes("--check"));
+  await run({ lines: markdownLines(paths), gold: [] }, process.argv.includes("--check"));
 }
