@@ -24,6 +24,8 @@ On your laptop [k3d](https://k3d.io) runs the cluster. The chart is the same one
 
 <!-- canvas -->
 ![Run a whole system on Kubernetes.](../images/canvas/run-a-whole-system-on-kubernetes.svg)
+
+> **Shows:** the cluster that one Helm chart installs. The cluster restarts parts that fail and caps what each part may use.
 <!-- /canvas -->
 
 ```mermaid
@@ -123,9 +125,13 @@ The question uses a real model. It costs less than a cent.
 
 ![The signed-in board](../shots/kubernetes-board.png)
 
+> **Shows:** the signed-in board.
+
 The whole run, from the broken way to a clean laptop:
 
 ![The kubernetes run recorded in a terminal](../casts/kubernetes.gif)
+
+> **Shows:** the kubernetes run recorded in a terminal.
 
 To look around the cluster, point `kubectl` at its own settings file:
 

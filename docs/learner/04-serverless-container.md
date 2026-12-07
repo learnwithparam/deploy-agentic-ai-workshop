@@ -25,6 +25,8 @@ On your laptop [floci-gcp](https://github.com/floci-io/floci-gcp) plays Google C
 
 <!-- canvas -->
 ![Wake a container agent with a message.](../images/canvas/wake-a-container-agent-with-a-message.svg)
+
+> **Shows:** your cloud project waking the agent. A message is sent and a topic pushes it to the agent. The result is saved.
 <!-- /canvas -->
 
 ```mermaid
@@ -121,9 +123,13 @@ It checks that:
 
 ![The approval page with one expense waiting](../shots/serverless-container-approval.png)
 
+> **Shows:** the approval page with one expense waiting.
+
 The whole run, from the broken way to a clean laptop:
 
 ![The serverless-container run recorded in a terminal](../casts/serverless-container.gif)
+
+> **Shows:** the serverless-container run recorded in a terminal.
 
 ## Stuck points
 

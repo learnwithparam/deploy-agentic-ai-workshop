@@ -27,6 +27,8 @@ On your laptop Coolify runs inside an OrbStack Linux machine called `dw-paas`. I
 
 <!-- canvas -->
 ![Deploy a web app on a platform.](../images/canvas/deploy-a-web-app-on-a-platform.svg)
+
+> **Shows:** the platform running the compose file. The platform reads the compose file. It then builds and starts the app.
 <!-- /canvas -->
 
 ```mermaid
@@ -93,6 +95,8 @@ Open the project `dw-paas`, then the service. `Web` and `Db` are running and hea
 
 ![Your service in the Coolify dashboard](../shots/paas-dashboard.png)
 
+> **Shows:** your service in the Coolify dashboard.
+
 ### Your own platform
 
 The same files deploy to any Coolify you run, on any server. Only your `.env` file changes.
@@ -128,9 +132,13 @@ It checks that:
 
 ![The courses page served by your platform](../shots/paas-courses.png)
 
+> **Shows:** the courses page served by your platform.
+
 The whole run, from the broken way to a clean laptop:
 
 ![The paas run recorded in a terminal](../casts/paas.gif)
+
+> **Shows:** the paas run recorded in a terminal.
 
 ## Stuck points
 

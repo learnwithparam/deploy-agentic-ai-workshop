@@ -24,6 +24,8 @@ The model key stays inside the Worker as a secret.
 
 <!-- canvas -->
 ![Keep the model key behind a Worker.](../images/canvas/keep-the-model-key-behind-a-worker.svg)
+
+> **Shows:** Cloudflare running the Worker and its store. The Worker guards the model key.
 <!-- /canvas -->
 
 ```mermaid
@@ -80,9 +82,13 @@ It checks that the page script holds no key and that a stranger cannot publish. 
 
 ![The news page showing today's first card](../shots/edge-news.png)
 
+> **Shows:** the news page showing today's first card.
+
 The whole run, from the broken way to a clean laptop:
 
 ![The edge run recorded in a terminal](../casts/edge.gif)
+
+> **Shows:** the edge run recorded in a terminal.
 
 ## Stuck points
 
