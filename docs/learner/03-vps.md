@@ -27,6 +27,8 @@ On your laptop an OrbStack Linux machine called `dw-vps` stands in for the serve
 
 <!-- canvas -->
 ![Put one server behind a single door.](../images/canvas/put-one-server-behind-a-single-door.svg)
+
+> **Shows:** one server behind a single door. The door opens to the world and routes each request to a service.
 <!-- /canvas -->
 
 ```mermaid
@@ -106,9 +108,13 @@ It checks that:
 
 ![The sign-in page served by your server](../shots/vps-sign-in.png)
 
+> **Shows:** the sign-in page served by your server.
+
 The whole run, from the broken way to a clean laptop:
 
 ![The vps run recorded in a terminal](../casts/vps.gif)
+
+> **Shows:** the vps run recorded in a terminal.
 
 No check here asks the desk a question. That needs the model gateway, so the server holds no model key.
 

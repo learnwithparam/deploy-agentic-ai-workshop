@@ -6,7 +6,8 @@
 //   bun scripts/meaning.ts --check --md README.md docs/learner    fails on an unjudged or failing one.
 // The sync-drawings script in the canvas copies this file into the deploy repo. Change it there only.
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
 // Bump this when the rubric text changes, so every line is judged again.
@@ -34,8 +35,6 @@ If the verdict is "fail", write in gap one plain sentence that says what a reade
 Return every sentence exactly as you received it.`;
 
 const MODEL = "claude-haiku-5-5";
-const DOLLARS_PER_INPUT_TOKEN = 0.1 / 1_000_000;
-const DOLLARS_PER_OUTPUT_TOKEN = 0.5 / 1_000_000;
 const MOST_LINES_IN_ONE_REQUEST = 40;
 const REQUESTS_AT_ONCE = 4;
 
@@ -104,24 +103,27 @@ function batchesOf(lines: Line[]): Line[][] {
 
 type Spend = { dollars: number; requests: number };
 
+// The judge is the claude CLI in print mode, so it runs on the signed-in subscription and needs no API key.
+// No tools, no MCP, no hooks, no saved session, and a neutral folder so no CLAUDE.md is read.
 async function createJudge(spend: Spend) {
-  const { default: Anthropic } = await import("@anthropic-ai/sdk");
-  const client = new Anthropic();
+  const cwd = mkdtempSync(join(tmpdir(), "meaning-"));
+  const args = [
+    "-p", "--model", MODEL, "--output-format", "json", "--system-prompt", RUBRIC,
+    "--json-schema", JSON.stringify(SCHEMA), "--tools", "", "--strict-mcp-config",
+    "--disable-slash-commands", "--no-session-persistence", "--setting-sources", "",
+  ];
   return async (batch: Line[]): Promise<Verdict[]> => {
     const asked = batch.map((line) => ({ page: line.context, earlier: line.before, sentence: line.sentence }));
-    const reply = await client.messages.create({
-      model: MODEL,
-      max_tokens: 16000,
-      system: RUBRIC,
-      output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
-      messages: [{ role: "user", content: JSON.stringify(asked) }],
-    });
+    const child = Bun.spawn(["claude", ...args], { cwd, stdin: new Blob([JSON.stringify(asked)]), stdout: "pipe", stderr: "pipe", env: { ...process.env, ANTHROPIC_API_KEY: "", ANTHROPIC_SMALL_FAST_MODEL: MODEL } });
+    const [out, err] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text()]);
+    if ((await child.exited) !== 0) throw new Error(`the judge failed: ${(err || out).slice(0, 400)}`);
+    const reply = JSON.parse(out) as { is_error?: boolean; result?: string; structured_output?: { results: Verdict[] }; total_cost_usd?: number };
+    if (reply.is_error) throw new Error(`the judge failed: ${reply.result ?? "no detail"}`);
     spend.requests += 1;
-    spend.dollars += reply.usage.input_tokens * DOLLARS_PER_INPUT_TOKEN + reply.usage.output_tokens * DOLLARS_PER_OUTPUT_TOKEN;
-    if (reply.stop_reason !== "end_turn") throw new Error(`the judge stopped with "${reply.stop_reason}"`);
-    const text = reply.content.find((block) => block.type === "text");
-    if (!text || text.type !== "text") throw new Error("the judge sent no text");
-    return (JSON.parse(text.text) as { results: Verdict[] }).results;
+    spend.dollars += reply.total_cost_usd ?? 0;
+    const results = reply.structured_output?.results ?? (reply.result ? (JSON.parse(reply.result) as { results: Verdict[] }).results : undefined);
+    if (!results) throw new Error("the judge sent no results");
+    return results;
   };
 }
 

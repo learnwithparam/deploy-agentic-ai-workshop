@@ -25,6 +25,8 @@ On your laptop [floci-az](https://github.com/floci-io/floci-az) plays Azure. It 
 
 <!-- canvas -->
 ![Keep secrets out of an Azure container app.](../images/canvas/keep-secrets-out-of-an-azure-container-app.svg)
+
+> **Shows:** an Azure project that holds the app and its secrets. The app reads its secrets from the project, not from the code.
 <!-- /canvas -->
 
 ```mermaid
@@ -35,7 +37,7 @@ flowchart LR
     App --> Model[Model]
 ```
 
-The settings hold a pointer to each secret. The value stays in the vault. Azure hands it to the app when a copy starts.
+The settings hold a pointer to each secret. The value stays in the vault. Azure hands it to the app each time the app starts.
 
 The agent saves its place in Postgres each time it stops. A new copy of the app reads that place and carries on.
 
@@ -120,9 +122,13 @@ The first run sends the firm's sample requests to a real model. That takes a few
 
 ![The lawyer's board](../shots/azure-board.png)
 
+> **Shows:** the lawyer's board.
+
 The whole run, from the broken way to a clean laptop:
 
 ![The azure run recorded in a terminal](../casts/azure.gif)
+
+> **Shows:** the azure run recorded in a terminal.
 
 ## Stuck points
 
