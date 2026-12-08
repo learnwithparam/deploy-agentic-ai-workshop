@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { PARTS, lessonShapeProblems } from "./plain-english.ts";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { PARTS, lessonPages, lessonShapeProblems } from "./plain-english.ts";
 
 const goodPage = `# Title
 
@@ -47,4 +50,17 @@ test("a page that skips a part, a step Expect or a Fix is refused", () => {
   expect(lessonShapeProblems("page.md", noFix).map((problem) => problem.message).join(" ")).toContain("Fix if stuck");
   const noExpect = goodPage.replace("**Expect:** it works.", "");
   expect(lessonShapeProblems("page.md", noExpect).map((problem) => problem.message).join(" ")).toContain("Expect");
+});
+
+test("lessonPages reads a page under a numbered lesson folder, and a page missing a part fails", () => {
+  const root = mkdtempSync(join(tmpdir(), "lessons-"));
+  mkdirSync(join(root, "docs", "learner", "04-extra"), { recursive: true });
+  mkdirSync(join(root, "docs", "learner", "images"), { recursive: true });
+  writeFileSync(join(root, "docs", "learner", "04-extra.md"), "# Top\n");
+  writeFileSync(join(root, "docs", "learner", "04-extra", "nested.md"), "# Nested\n\n## 1. Hook & Goal\n");
+  writeFileSync(join(root, "docs", "learner", "images", "skip.md"), "# Not a lesson\n");
+  const pages = lessonPages(root).map((file) => file.slice(root.length + 1));
+  expect(pages.sort()).toEqual(["docs/learner/04-extra.md", "docs/learner/04-extra/nested.md"]);
+  const messages = lessonShapeProblems("nested.md", "# Nested\n\n## 1. Hook & Goal\n").map((problem) => problem.message).join("\n");
+  expect(messages).toMatch(/a lesson page has exactly/);
 });
