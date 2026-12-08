@@ -4,10 +4,11 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ROOT } from "./env.ts";
+import { PARTS } from "./plain-english.ts";
 import { run } from "./shell.ts";
 import { FOLDERS, type StepName, STEPS } from "./target.ts";
 
-export const SHAPE = ["Problem", "What you build", "How it works", "Build it", "Prove it", "Stuck points", "Watch for", "Results", "Next"];
+export const SHAPE = PARTS;
 
 export function headingsOf(markdown: string): string[] {
   const outsideCode = markdown.replace(/^```[\s\S]*?^```/gm, "");
