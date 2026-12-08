@@ -4,7 +4,9 @@ The app researches companies for a sales team. You add a company and a table fil
 
 The research keeps running after the page has replied. So one function sends the reply, and a queue hands the research to a second function.
 
-## Problem
+## 1. Hook & Goal
+
+**The problem:** A function can be frozen as soon as it answers. The research that ran after the answer then stalls. You would see a row that still says running six minutes later.
 
 Now there is no long running server at all. A function starts for a request and may be stopped after it answers.
 
@@ -12,7 +14,7 @@ The app answers at once and then does the research. A server keeps running, so t
 
 On AWS the function is frozen after it answers. Frozen code does not run, so the work stalls or is lost.
 
-## What you build
+**Your goal:** Send each company to a queue. Then a second function does the research after the page has answered.
 
 - a web function with its own public address.
 - an SQS queue that holds one message for each company.
@@ -23,7 +25,7 @@ On your laptop [floci](https://github.com/floci-io/floci) plays AWS. It runs you
 
 floci does not freeze a container. We tell it to throw the container away after each call. The unfinished work is lost in both cases.
 
-## How it works
+## 2. Picture & Mental Model
 
 <!-- canvas -->
 ![Run research as a function behind a queue.](../images/canvas/run-research-as-a-function-behind-a-queue.svg)
@@ -42,18 +44,18 @@ flowchart LR
     Queue -->|fails three times| Dead[Dead letter queue]
 ```
 
-Read these files in `targets/05-functions-queue`:
+> **Shows:** The web function answers at once and puts a message on the queue. The worker function does the research.
 
-- `template.yaml` is the AWS SAM template. It describes both functions and both queues.
-- `Dockerfile` makes one image for both functions.
-- `image/worker.ts` is the worker.
-- `image/enqueue.ts` puts the messages on the queue.
-- `image/patch.ts` changes two lines of the app inside the image.
-- `compose.yml` starts floci and the database.
+| Piece | What it does | Why you check it |
+| --- | --- | --- |
+| Web function | Takes the company and answers | It must not do slow work |
+| SQS queue | Holds one message for each company | The work outlives the answer |
+| Worker function | Does the research | It runs on its own |
+| Dead letter queue | Holds messages that keep failing | It must stay empty |
 
-Postgres runs beside floci here. On AWS you would use a managed one such as RDS.
+## 3. Hands-On Steps
 
-## Build it
+### Step 1: Break it first
 
 First the broken way. The research still runs after the answer.
 
@@ -63,6 +65,12 @@ NAIVE=1 bun run verify functions-queue
 ```
 
 The page takes the company and saves a row. The check then waits six minutes and fails. The row still says it is running.
+
+**Expect:** the check fails. That shows you the fault.
+
+**Fix if stuck:** If `up` stops before the check, read its last line. Step 2 lists the usual causes.
+
+### Step 2: Deploy the fixed way
 
 Take it down, then deploy the fixed way:
 
@@ -75,29 +83,16 @@ Under the hood `up` builds the image and starts floci. Then it runs `sam deploy`
 
 SAM is one popular way to do this. AWS CDK and the Serverless Framework are two others. This course does not show them.
 
-### Your own AWS
+**Expect:** `up` ends with no error and the step is running.
 
-The same command deploys to your account. Only your `.env` file changes.
+**Fix if stuck:** If a command stops partway, run `bun run down functions-queue`. Then run `up` again.
 
-```bash
-DEPLOY_TO=cloud
-AWS_REGION=us-east-1
-AWS_ECR_REPO=123456789012.dkr.ecr.us-east-1.amazonaws.com/dw-research
-AWS_DATABASE_URL=postgres://user:password@your-host:5432/dw
-```
+- Port 4566 is busy: stop the other floci, then run `up` again.
+- The first page takes a long time: a new function is starting.
+- The row stays on running: read the worker's log in floci.
+- floci ignores some SAM shortcuts for web addresses. The template declares the address in full.
 
-You need a Postgres database with `pgvector` that your functions can reach. Create the registry once and sign Docker in to it:
-
-```bash
-aws ecr create-repository --repository-name dw-research
-aws ecr get-login-password | docker login --username AWS --password-stdin 123456789012.dkr.ecr.us-east-1.amazonaws.com
-```
-
-Then run the same four commands as before. The `down` command removes the stack. Your database and registry stay.
-
-We wrote this path and `sam validate` accepts the template. We never ran it on AWS.
-
-## Prove it
+### Step 3: Prove it
 
 ```bash
 bun run verify functions-queue
@@ -123,22 +118,11 @@ The whole run, from the broken way to a clean laptop:
 
 > **Shows:** the functions-queue run recorded in a terminal.
 
-## Stuck points
+**Expect:** every check in the list passes, and the run ends with no error.
 
-- Port 4566 is busy: stop the other floci, then run `up` again.
-- The first page takes a long time: a new function is starting.
-- The row stays on running: read the worker's log in floci.
-- floci ignores some SAM shortcuts for web addresses. The template declares the address in full.
+**Fix if stuck:** If a check fails, read its line. It names what is wrong. Then run `bun run verify functions-queue` again.
 
-## Watch for
-
-- Never start work that must outlive the answer. Put it on a queue.
-- A queue may deliver a message twice. The worker skips research that is already finished.
-- AWS stops a worker that runs too long. Split a long research job into smaller messages.
-- `MaximumConcurrency` limits how many companies run at once. It also limits the bill.
-- The keys are plain function settings here. On AWS keep them in Secrets Manager.
-
-## Results
+### Step 4: Measure it and clean up
 
 ```bash
 bun run measure functions-queue
@@ -152,6 +136,61 @@ Finish with:
 bun run down functions-queue
 ```
 
-## Next
+**Expect:** `measure` prints your numbers, and `down` leaves your laptop clean.
 
-You have used AWS and Google Cloud. In the next step the same ideas run on Azure.
+**Fix if stuck:** If the numbers look odd, run `bun run down functions-queue`. Then run `up` and `measure` again.
+
+### Step 5: Run it on your own AWS
+
+The same command deploys to your account. Only your `.env` file changes.
+
+```bash
+DEPLOY_TO=cloud
+AWS_REGION=us-east-1
+AWS_ECR_REPO=123456789012.dkr.ecr.us-east-1.amazonaws.com/dw-research
+AWS_DATABASE_URL=postgres://user:password@your-host:5432/dw
+```
+
+You need a Postgres database with `pgvector` that your functions can reach. Create the registry once and sign Docker in to it:
+
+```bash
+aws ecr create-repository --repository-name dw-research
+aws ecr get-login-password | docker login --username AWS --password-stdin 123456789012.dkr.ecr.us-east-1.amazonaws.com
+```
+
+Then run the same four commands as before. The `down` command removes the stack. Your database and registry stay.
+
+We wrote this path and `sam validate` accepts the template. We never ran it on AWS.
+
+**Expect:** the same four commands behave as they did on your laptop. We wrote this path and never ran it.
+
+**Fix if stuck:** If a command fails, check the values in your settings file. Then run it again.
+
+## 4. Code Pointer
+
+Read these files in `targets/05-functions-queue`:
+
+- `template.yaml` is the AWS SAM template. It describes both functions and both queues.
+- `Dockerfile` makes one image for both functions.
+- `image/worker.ts` is the worker.
+- `image/enqueue.ts` puts the messages on the queue.
+- `image/patch.ts` changes two lines of the app inside the image.
+- `compose.yml` starts floci and the database.
+
+Postgres runs beside floci here. On AWS you would use a managed one such as RDS.
+
+**Watch for:**
+
+- Never start work that must outlive the answer. Put it on a queue.
+- A queue may deliver a message twice. The worker skips research that is already finished.
+- AWS stops a worker that runs too long. Split a long research job into smaller messages.
+- `MaximumConcurrency` limits how many companies run at once. It also limits the bill.
+- The keys are plain function settings here. On AWS keep them in Secrets Manager.
+
+## 5. Self-Check
+
+**Question:** Why does the research go on a queue?
+
+**Answer:** A function can stop right after it answers. A queued message is picked up by a second function. So the work is never left without a home.
+
+**Next:** You have used AWS and Google Cloud. In the next step the same ideas run on Azure.
