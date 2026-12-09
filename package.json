@@ -14,7 +14,7 @@
     "clean": "bun scripts/dw.ts clean",
     "results": "bun scripts/results.ts",
     "typecheck": "tsc --noEmit",
-    "check": "bun run typecheck && bun test ./scripts ./targets && bun scripts/check-repo.ts && bun scripts/readable.ts && bun scripts/plain-english.ts README.md docs/learner/*.md && bun scripts/meaning.ts --check --md README.md docs/learner && bun scripts/lessons.ts && bun scripts/infra.ts && bun scripts/results.ts --check",
+    "check": "bun run typecheck && bun test ./scripts ./targets && bun scripts/check-repo.ts && bun scripts/readable.ts && bun scripts/plain-english.ts README.md docs/learner/*.md && bun scripts/lessons.ts && bun scripts/infra.ts && bun scripts/results.ts --check && node scripts/plain-rules.mjs README.md $(find docs targets -name '*.md')",
     "walk": "bun scripts/walk.ts",
     "record": "bun scripts/record.ts"
   },

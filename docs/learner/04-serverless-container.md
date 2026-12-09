@@ -6,7 +6,7 @@ A Pub/Sub message starts the agent, not a person. A large expense can wait days 
 
 ## 1. Hook & Goal
 
-**The problem:** A paused expense lives in a file inside the container. A new release starts a new container with an empty file. You would see a waiting expense vanish, and nobody would ever approve it.
+**The problem:** A paused expense lives in a file inside the container. A new release starts a new container with an empty file. You will see a waiting expense vanish, and nobody will ever approve it.
 
 Now the platform owns the servers. It starts your container when work arrives. It also replaces that container whenever it likes.
 
@@ -193,7 +193,7 @@ Read these files in `targets/04-serverless-container`:
 **Watch for:**
 
 - Anything kept in memory or on the container's disk can vanish at any time.
-- Pub/Sub may deliver a message twice. This app remembers handled messages in memory only.
+- Pub/Sub can deliver a message twice. This app remembers handled messages in memory only.
 - The app reads its trigger token from the address. Addresses end up in request logs.
 - On Google Cloud keep both services private. `main.tf` gives the page and Pub/Sub their own accounts.
 

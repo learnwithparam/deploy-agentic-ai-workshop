@@ -6,7 +6,7 @@ The app is 12 programs that talk to each other. Each program must stay healthy. 
 
 ## 1. Hook & Goal
 
-**The problem:** A program can hang and still look alive. A new version can drop calls in flight. You would see a dead board that nothing restarts, or errors during a release.
+**The problem:** A program can hang and still look alive. A new version can drop calls in flight. You will see a dead board that nothing restarts, or errors during a release.
 
 This app is many programs that must all run. Eight are the app itself. Four more are the platform it stands on. For example, one of them is the database.
 
@@ -20,14 +20,14 @@ The quick way is to start each one and hope. A program can then hang while it st
 - a memory limit for every container.
 - a rollout that drops no calls.
 
-On your laptop [k3d](https://k3d.io) runs the cluster. The chart is the same one you would install on a rented cluster.
+On your laptop [k3d](https://k3d.io) runs the cluster. The chart is the same one you will install on a rented cluster.
 
 ## 2. Picture & Mental Model
 
 <!-- canvas -->
 ![Run a whole system on Kubernetes.](../images/canvas/run-a-whole-system-on-kubernetes.svg)
 
-> **Shows:** the cluster that one Helm chart installs. The cluster restarts parts that fail and caps what each part may use.
+> **Shows:** the cluster that one Helm chart installs. The cluster restarts parts that fail and caps what each part can use.
 <!-- /canvas -->
 
 ```mermaid
@@ -200,7 +200,7 @@ helm upgrade --install teammates targets/07-kubernetes/chart --values <your valu
 - A check that is too strict restarts healthy programs. Give slow starts their own check.
 - One copy of each program runs here. A real cluster runs two or more.
 - Databases inside the cluster need backups. Many teams rent a database instead.
-- A Kubernetes Secret is only encoded. Limit who may read it.
+- A Kubernetes Secret is only encoded. Limit who can read it.
 - Traces are turned off in this step.
 
 ## 5. Self-Check

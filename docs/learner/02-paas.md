@@ -6,7 +6,7 @@ The assistant answers while the visitor waits. It needs a web app and a Postgres
 
 ## 1. Hook & Goal
 
-**The problem:** A deploy can look fine while every page fails. The server starts, but a new database has no tables. You would see status 500 on the courses page, with no error at deploy time.
+**The problem:** A deploy can look fine while every page fails. The server starts, but a new database has no tables. You will see status 500 on the courses page, with no error at deploy time.
 
 The app needs a web server and Postgres. You can click both together in a dashboard. Nobody can repeat your clicks.
 
@@ -183,7 +183,7 @@ Then run the same four commands as before. On your own Coolify, `down` removes t
 
 We wrote this path and never ran it against a server on the internet.
 
-If you would rather rent a platform, `render.yaml` describes the same stack as a [Render Blueprint](https://render.com/docs/blueprint-spec). We do not run that file here.
+If you will rather rent a platform, `render.yaml` describes the same stack as a [Render Blueprint](https://render.com/docs/blueprint-spec). We do not run that file here.
 
 **Expect:** the same four commands behave as they did on your laptop. We wrote this path and never ran it.
 
@@ -203,7 +203,7 @@ Read these files in `targets/02-paas`:
 **Watch for:**
 
 - A release step must be safe to run twice. It runs on every deploy.
-- A health check page should touch what can break. This one reads the database.
+- A health check page must touch what can break. This one reads the database.
 - Keep passwords and keys as variables in the platform. They never go into git.
 - Coolify uses memory of its own. A small server spends part of it on the platform.
 - Nobody backs up this database yet. Turn backups on for a real server.

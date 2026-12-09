@@ -6,11 +6,11 @@ The desk is more than one program. Sign-in, permissions and a database run next 
 
 ## 1. Hook & Goal
 
-**The problem:** Nothing on your own server restarts itself. After a reboot at night the app is gone. You would see the sign-in page time out, and no log says why.
+**The problem:** Nothing on your own server restarts itself. After a reboot at night the app is gone. You will see the sign-in page time out, and no log says why.
 
 Now you own the whole server. Nothing starts, restarts or protects itself.
 
-The app needs a database, a sign-in service and a permission service. Only the app and its sign-in page should be public. Everything else must stay private.
+The app needs a database, a sign-in service and a permission service. Only the app and its sign-in page will be public. Everything else must stay private.
 
 A server also reboots. For example, it reboots after a security update at night. A process you started by hand does not come back.
 

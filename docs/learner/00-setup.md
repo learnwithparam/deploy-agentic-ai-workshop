@@ -4,9 +4,9 @@ Plan one short session for this setup. You need a few free gigabytes of memory.
 
 ## 1. Hook & Goal
 
-**The problem:** A missing tool shows up late. A step stops halfway, or a check fails for a reason that has nothing to do with the lesson. You would see it only after minutes of waiting.
+**The problem:** A missing tool shows up late. A step stops halfway, or a check fails for a reason that has nothing to do with the lesson. You will see it only after minutes of waiting.
 
-**Your goal:** Install the tools once and run the doctor. Every line of the doctor should be ticked before you start step 1.
+**Your goal:** Install the tools once and run the doctor. Every line of the doctor will be ticked before you start step 1.
 
 ## 2. Picture & Mental Model
 

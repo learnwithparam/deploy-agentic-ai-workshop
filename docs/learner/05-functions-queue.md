@@ -6,9 +6,9 @@ The research keeps running after the page has replied. So one function sends the
 
 ## 1. Hook & Goal
 
-**The problem:** A function can be frozen as soon as it answers. The research that ran after the answer then stalls. You would see a row that still says running six minutes later.
+**The problem:** A function can be frozen as soon as it answers. The research that ran after the answer then stalls. You will see a row that still says running six minutes later.
 
-Now there is no long running server at all. A function starts for a request and may be stopped after it answers.
+Now there is no long running server at all. A function starts for a request and can be stopped after it answers.
 
 The app answers at once and then does the research. A server keeps running, so the research finishes there. In a function the work after the answer has no home.
 
@@ -177,12 +177,12 @@ Read these files in `targets/05-functions-queue`:
 - `image/patch.ts` changes two lines of the app inside the image.
 - `compose.yml` starts floci and the database.
 
-Postgres runs beside floci here. On AWS you would use a managed one such as RDS.
+Postgres runs beside floci here. On AWS you will use a managed one such as RDS.
 
 **Watch for:**
 
 - Never start work that must outlive the answer. Put it on a queue.
-- A queue may deliver a message twice. The worker skips research that is already finished.
+- A queue can deliver a message twice. The worker skips research that is already finished.
 - AWS stops a worker that runs too long. Split a long research job into smaller messages.
 - `MaximumConcurrency` limits how many companies run at once. It also limits the bill.
 - The keys are plain function settings here. On AWS keep them in Secrets Manager.

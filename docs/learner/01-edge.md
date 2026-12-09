@@ -6,7 +6,7 @@ The page itself is plain files and needs no server. Only the daily model call ne
 
 ## 1. Hook & Goal
 
-**The problem:** A model key in the page script leaks to every visitor. You would not see it on the page. You would see it when someone opens the script, or when a stranger runs up your bill.
+**The problem:** A model key in the page script leaks to every visitor. You will not see it on the page. You will see it when someone opens the script, or when a stranger runs up your bill.
 
 The page is only files. It still needs a model to write the cards. The quick idea is to call the model from the page.
 

@@ -14,7 +14,7 @@ Checked with floci-az 0.18.0 on 1 December 2026.
 - It writes down a database but does not create it inside Postgres. `up` creates it.
 - It cannot create a Key Vault secret from Bicep. So the secrets are written after the vault exists. On Azure the command is `az keyvault secret set`.
 - Deleting a resource group leaves the containers running. `down` removes them one by one.
-- It does not check who may read the vault. The role in `infra.bicep` is not proven here.
+- It does not check who can read the vault. The role in `infra.bicep` is not proven here.
 - It finds an app by the `Host` header and then replaces it with the container address. Azure keeps it. So local requests also send `X-Forwarded-Host`.
 - The screenshot browser cannot find the app's name. A small local door adds it for the picture.
 

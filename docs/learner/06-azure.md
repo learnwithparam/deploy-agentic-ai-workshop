@@ -6,13 +6,13 @@ The agent pauses for a lawyer, sometimes for days. The app also needs three secr
 
 ## 1. Hook & Goal
 
-**The problem:** Secrets typed into the app settings can be read by anyone who reads the settings. You would not see an error. You would see it when the check reads the settings and prints all three values.
+**The problem:** Secrets typed into the app settings can be read by anyone who reads the settings. You will not see an error. You will see it when the check reads the settings and prints all three values.
 
 The app needs three private values to run. They are the database address, a sign-in key and a model key.
 
-The quick way is to type them into the app settings. Anyone who may read the settings can then read all three.
+The quick way is to type them into the app settings. Anyone who can read the settings can then read all three.
 
-A lawyer must decide each request. A request may sit for days while you ship new versions.
+A lawyer must decide each request. A request can sit for days while you ship new versions.
 
 **Your goal:** Keep the three secrets in Key Vault. Then the app reads them and the settings hold none.
 
@@ -78,7 +78,7 @@ bun run down azure
 bun run up azure
 ```
 
-Under the hood `up` builds the image and starts floci-az. It deploys `infra.bicep` and writes the three secrets into the vault. On Azure you would write each one with the Key Vault command in the Azure tool.
+Under the hood `up` builds the image and starts floci-az. It deploys `infra.bicep` and writes the three secrets into the vault. On Azure you will write each one with the Key Vault command in the Azure tool.
 
 Next it creates the tables from a one-off container. On Azure a Container Apps job does this. Last it deploys `app.bicep`.
 
@@ -191,13 +191,13 @@ az deployment group create --resource-group <your group> --template-file targets
 - A secret in the settings stays in your deploy history too. Change any value that was ever there.
 - Give the app permission to read secrets and nothing more.
 - A new secret value does not reach a running copy at once. Ship a new revision to pick it up.
-- One copy is always on here. Work that runs after an answer would stop if the app scaled to zero.
-- floci-az does not check who may read the vault. The role in `infra.bicep` is not proven here.
+- One copy is always on here. Work that runs after an answer will stop if the app scaled to zero.
+- floci-az does not check who can read the vault. The role in `infra.bicep` is not proven here.
 
 ## 5. Self-Check
 
 **Question:** Why not type the secrets into the app settings?
 
-**Answer:** Anyone who may read the settings can then read the secrets. Key Vault lets the app read them without copying them.
+**Answer:** Anyone who can read the settings can then read the secrets. Key Vault lets the app read them without copying them.
 
 **Next:** The last step runs a whole system of services on Kubernetes.
