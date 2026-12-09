@@ -4,7 +4,9 @@ Plan one short session for this setup. You need a few free gigabytes of memory.
 
 ## 1. Hook & Goal
 
-**The problem:** A missing tool shows up late. A step stops halfway, or a check fails for a reason that has nothing to do with the lesson. You will see it only after minutes of waiting.
+**The app:** Agent apps from the AI Bootcamp, the Agentic AI Buildcamp and the AI teammates course. Some answer while you wait. Some keep working after they reply. Some wait for days for a person.
+
+**The problem:** An agent works on your laptop, then fails on a real server. The first sign is a user who cannot get an answer, and nobody knows which release broke it.
 
 **Your goal:** Install the tools once and run the doctor. Every line of the doctor will be ticked before you start step 1.
 
