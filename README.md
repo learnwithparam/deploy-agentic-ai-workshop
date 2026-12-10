@@ -11,26 +11,32 @@ Start with [setting up your laptop](docs/learner/00-setup.md).
 <!-- canvas -->
 ![Meet the agent apps you will deploy.](docs/images/canvas/meet-the-agent-apps-you-will-deploy.svg)
 
-![See the problems agent apps meet in production.](docs/images/canvas/see-the-problems-agent-apps-meet-in-production.svg)
-
-![See why a laptop app fails in production.](docs/images/canvas/see-why-a-laptop-app-fails-in-production.svg)
-
-![Look inside one agent run.](docs/images/canvas/look-inside-one-agent-run.svg)
-
-![Follow one expense across a new release.](docs/images/canvas/follow-one-expense-across-a-new-release.svg)
-
-![Look at where each app runs today.](docs/images/canvas/look-at-where-each-app-runs-today.svg)
-
-![Pick a deploy style for any agent app.](docs/images/canvas/pick-a-deploy-style-for-any-agent-app.svg)
-<!-- /canvas -->
 
 > **Shows:** the kinds of agent app you will deploy. Some reply right away. Some keep working after the reply. Some wait for a person.
+![See the problems agent apps meet in production.](docs/images/canvas/see-the-problems-agent-apps-meet-in-production.svg)
+
+
 > **Shows:** the problems these apps meet in production. Each deploy step fixes one problem. One example is a model key in the page script.
+![See why a laptop app fails in production.](docs/images/canvas/see-why-a-laptop-app-fails-in-production.svg)
+
+
 > **Shows:** why a laptop app fails in production. On a laptop every part runs in one place. Production breaks each of those shortcuts.
+![Look inside one agent run.](docs/images/canvas/look-inside-one-agent-run.svg)
+
+
 > **Shows:** one agent run. A request starts the run. The agent loop picks the next step until the job is done.
+![Follow one expense across a new release.](docs/images/canvas/follow-one-expense-across-a-new-release.svg)
+
+
 > **Shows:** one expense during a new release. The expense system sends it and a topic pushes it to the agent. The new release replaces the old one.
+![Look at where each app runs today.](docs/images/canvas/look-at-where-each-app-runs-today.svg)
+
+
 > **Shows:** where each app runs today. The news page, the site assistant and the medical desk each have one host.
+![Pick a deploy style for any agent app.](docs/images/canvas/pick-a-deploy-style-for-any-agent-app.svg)
+
 > **Shows:** how to pick a deploy style. How the app behaves decides which fix it needs. Each deploy fix solves one problem.
+<!-- /canvas -->
 
 | Step | App | How the app runs | Style | On your laptop | Your own account |
 | --- | --- | --- | --- | --- | --- |

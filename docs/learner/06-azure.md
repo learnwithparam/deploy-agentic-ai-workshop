@@ -27,9 +27,9 @@ On your laptop [floci-az](https://github.com/floci-io/floci-az) plays Azure. It 
 
 <!-- canvas -->
 ![Keep secrets out of an Azure container app.](../images/canvas/keep-secrets-out-of-an-azure-container-app.svg)
-<!-- /canvas -->
 
 > **Shows:** an Azure project that holds the app and its secrets. The app reads its secrets from the project, not from the code.
+<!-- /canvas -->
 
 ```mermaid
 flowchart LR

@@ -26,9 +26,9 @@ The model key stays inside the Worker as a secret.
 
 <!-- canvas -->
 ![Keep the model key behind a Worker.](../images/canvas/keep-the-model-key-behind-a-worker.svg)
-<!-- /canvas -->
 
 > **Shows:** Cloudflare running the Worker and its store. The Worker guards the model key.
+<!-- /canvas -->
 
 ```mermaid
 sequenceDiagram
