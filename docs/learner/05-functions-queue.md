@@ -29,9 +29,9 @@ floci does not freeze a container. We tell it to throw the container away after 
 
 <!-- canvas -->
 ![Run research as a function behind a queue.](../images/canvas/run-research-as-a-function-behind-a-queue.svg)
+<!-- /canvas -->
 
 > **Shows:** the web function and the worker. The web function sends a job to the queue. The queue wakes the worker.
-<!-- /canvas -->
 
 ```mermaid
 flowchart LR

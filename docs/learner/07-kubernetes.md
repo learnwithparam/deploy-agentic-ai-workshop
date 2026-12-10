@@ -26,9 +26,9 @@ On your laptop [k3d](https://k3d.io) runs the cluster. The chart is the same one
 
 <!-- canvas -->
 ![Run a whole system on Kubernetes.](../images/canvas/run-a-whole-system-on-kubernetes.svg)
+<!-- /canvas -->
 
 > **Shows:** the cluster that one Helm chart installs. The cluster restarts parts that fail and caps what each part can use.
-<!-- /canvas -->
 
 ```mermaid
 flowchart LR

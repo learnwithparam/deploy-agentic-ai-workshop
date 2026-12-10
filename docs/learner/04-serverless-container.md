@@ -27,9 +27,9 @@ On your laptop [floci-gcp](https://github.com/floci-io/floci-gcp) plays Google C
 
 <!-- canvas -->
 ![Wake a container agent with a message.](../images/canvas/wake-a-container-agent-with-a-message.svg)
+<!-- /canvas -->
 
 > **Shows:** your cloud project waking the agent. A message is sent and a topic pushes it to the agent. The result is saved.
-<!-- /canvas -->
 
 ```mermaid
 flowchart LR

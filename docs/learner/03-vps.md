@@ -29,9 +29,9 @@ On your laptop an OrbStack Linux machine called `dw-vps` stands in for the serve
 
 <!-- canvas -->
 ![Put one server behind a single door.](../images/canvas/put-one-server-behind-a-single-door.svg)
+<!-- /canvas -->
 
 > **Shows:** one server behind a single door. The door opens to the world and routes each request to a service.
-<!-- /canvas -->
 
 ```mermaid
 flowchart LR

@@ -29,9 +29,9 @@ On your laptop Coolify runs inside an OrbStack Linux machine called `dw-paas`. I
 
 <!-- canvas -->
 ![Deploy a web app on a platform.](../images/canvas/deploy-a-web-app-on-a-platform.svg)
+<!-- /canvas -->
 
 > **Shows:** the platform running the compose file. The platform reads the compose file. It then builds and starts the app.
-<!-- /canvas -->
 
 ```mermaid
 sequenceDiagram
